@@ -209,6 +209,7 @@ export class Post {
     this.levels = 5;
     this.dof = true;
     this.bloom = true;
+    this.samples = 2; // multisampling: the biggest single cost on a small graphics chip (4x costs about a quarter of the frame rate against none, 2x about half of that), and with the grain and the depth of field 2x is plenty
     this.width = 0;
     this.height = 0;
     this.camera = new THREE.Camera(); // the vertex shader ignores it
@@ -250,6 +251,14 @@ export class Post {
     this.black.needsUpdate = true;
   }
 
+  /** Change the multisampling (0 switches it off) and rebuild the main target. */
+  setSamples(n) {
+    this.samples = n;
+    const [w, h] = [this.width, this.height];
+    this.width = 0;
+    this.setSize(w, h);
+  }
+
   /** (Re)allocate every target for a drawing buffer of w x h pixels. */
   setSize(w, h) {
     w = Math.max(2, Math.round(w));
@@ -259,7 +268,7 @@ export class Post {
     this.height = h;
     this.sceneRT?.depthTexture?.dispose();
     this.sceneRT?.dispose();
-    const samples = Math.min(4, this.renderer.capabilities.maxSamples || 0);
+    const samples = Math.min(this.samples, this.renderer.capabilities.maxSamples || 0);
     const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     this.sceneRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples, depthBuffer: true, depthTexture, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     for (const m of this.mips) m.dispose();

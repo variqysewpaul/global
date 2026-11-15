@@ -38,9 +38,9 @@ export function initUI({ lenis, reduced }) {
       const target = id.length > 1 ? $(id) : null;
       if (!target) return;
       e.preventDefault();
-      // "Enquire about …" buttons put that subject on the email links in the contact section
+      // "Request an onsite quote" buttons put that subject on the email links in the contact section
       if (a.dataset.interest) {
-        const subject = encodeURIComponent('Website enquiry — ' + a.dataset.interest);
+        const subject = encodeURIComponent('Onsite quote request — ' + a.dataset.interest);
         $$('a[data-mail]:not([data-interest])').forEach((m) => (m.href = `mailto:${MAIL}?subject=${subject}`));
       }
       lenis.scrollTo(target, {

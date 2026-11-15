@@ -6,8 +6,9 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "node scripts/build-pages.mjs && vite build",
+    "preview": "vite preview",
+    "pages": "node scripts/build-pages.mjs"
   },
   "keywords": [],
   "author": "",

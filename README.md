@@ -19,7 +19,7 @@ The hero needs no video or models: the scene is generated in code (the two poste
   sensors, the control-room monitors). Because the camera is real, the movement is continuous: there are no frames to jump between. The
   lighting follows the approach of the Ekhaya site's water scene, so the sites share one look.
 - **Below the hero, a film.** The same dark studio, the brand pink, and a scroll that works as a camera: a focus pull on a statement, cards stacking in depth, a
-  camera tracking along six service cards, a window that opens onto the footage and dollies back, a radar, a marquee that leans into your scroll, a curved panel that rises.
+  camera tracking along six service cards, a window that opens onto the footage and dollies back, a radar, a curved panel that rises.
   Studied on Awwwards winners (a defence-tech site, a luxury atelier): a grotesque with tight tracking for headlines, small tracked mono labels with "01 / 06" counters,
   text that decodes as it appears, hairline rules, restraint. The 3D scene's products (camera, gate motor, beam posts, monitors) appear only in the hero.
 
@@ -31,7 +31,7 @@ The hero needs no video or models: the scene is generated in code (the two poste
    them), **Control room & armed response** (a wall of monitors, held to the end of the hero). A stepper on the right (pills at the top on
    phones) jumps between stations; each chapter's button puts that subject on the email links in the Contact section.
 2. **01 Statement** (`#intro`). Pinned for about two screens: the opening statement's words come into focus one after another (opacity and a blur that sharpens) while
-   the block drifts forward; the two paragraphs follow.
+   the block drifts forward; 
 3. **02 Our approach** (`#philosophy`). The title and paragraph stay put while three cards (always on, always on the way, done properly) stack up in depth: each card the next
    one covers steps back, shrinks and dims, and its title stays visible like a tab. The middle card carries the first half of the armed response footage.
 4. **03 Our services** (`#services`). Pinned: a camera tracks along six cards (alarms, gates, CCTV, hardware, control room, armed response). Each card turns to face you as it passes the
@@ -41,7 +41,7 @@ The hero needs no video or models: the scene is generated in code (the two poste
    while the headline rises word by word. A viewfinder overlay (corner brackets, a recording dot, a timecode that follows the video) decodes on. The footage leans against the pointer.
 6. **05 Who we work for** (`#groups`). Three big rows (homes and families, businesses, complexes and commercial sites); the others dim when you hover one, and a picture of the vehicle,
    tinted pink, follows the pointer and leans into its motion (a "View" label on the cursor ring).
-7. **06 About us** (`#about`). The company text beside a radar (Newcastle Central at the centre, the Amajuba District and KwaZulu-Natal as rings; a stylised graphic, not a map), then a marquee of the services.
+7. **06 About us** (`#about`). The company text beside a radar (Newcastle Central at the centre, the Amajuba District and KwaZulu-Natal as rings; a stylised graphic, not a map).
 8. **07 Contact** (the footer). A pink panel whose top edge is a curve that flattens as it rises; the phone number as a huge headline that rolls in digit by digit; phone, email, address and fax.
    There is no form: the email and phone links are the enquiry route.
 
@@ -71,7 +71,7 @@ GSAP + ScrollTrigger do the scroll-linked work (pins, scrubs), Lenis supplies th
 - **Pins first.** The three pinned sections are created before anything else (every trigger made after a pin measures its position with the pin's spacing in it), then the rest in page order.
 - **Headlines** rise word by word out of masks as they arrive; **kickers and labels decode** (their letters start as noise and settle left to right); paragraphs and lists fade up.
 - **The air:** three soft lights drift behind the page at different speeds and lean away from the pointer; a grain tile; a progress line at the top.
-- **Camera feel:** headlines skew a little with the scroll speed, and the marquee runs faster, runs backwards when you scroll back, and leans into the speed (all from Lenis's velocity).
+- **Camera feel:** headlines skew a little with the scroll speed (from Lenis's velocity).
 - **Cards' little drawings** (SVG with CSS animation, one accent of pink) run only while their card is the active one.
 - **Reduced motion:** nothing in `page.js` runs; the page is laid out as a plain vertical stack (the services in two columns), with the drawings still.
 - **Phones and tablets (under 901 px):** no horizontal pin; the service cards stack and come up out of the dark; the footage window opens in a portrait frame and uses the tall file.
@@ -105,7 +105,7 @@ GSAP + ScrollTrigger do the scroll-linked work (pins, scrubs), Lenis supplies th
 - **Air:** a faint additive cone of haze in each key light (visible only while the camera is at that station) and dust drifting through the
   lights, a few specks large and soft, out of focus, close to the lens: that is what gives a camera move its sense of depth (`atmosphere.js`).
 
-**The finishing pass** (`src/scene/post.js`; big screens only, `?nopost` switches it off). The scene is drawn into a half-float (HDR) target with 4x
+**The finishing pass** (`src/scene/post.js`; big screens only, `?nopost` switches it off). The scene is drawn into a half-float (HDR) target with 2x
 multisampling, so highlights keep their energy, then, in linear light:
 
 1. **Bloom** from a chain of five blurred copies (the dual-filter method): only what is brighter than 1.8 spills (LEDs, beams, chrome), with a soft knee.
@@ -117,7 +117,7 @@ multisampling, so highlights keep their energy, then, in linear light:
    cast in the lights, set per chapter in `MOODS`), saturation, a lens **vignette**, then three's own ACES tone mapping and sRGB, then **film grain** and a triangular
    **dither** (dark gradients band badly in 8 bits).
 
-If the frame rate stays under 45 fps at the lowest resolution, twice running, the depth of field is dropped first and then the bloom. Phones, and devices without float
+If the frame rate stays under 45 fps at the lowest resolution, twice running, the floor's mirror is redrawn every other frame first, then the multisampling is dropped, then the depth of field, then the bloom. Phones, and devices without float
 render targets, draw straight to the screen as before (they keep the camera work, the haze and the dust). Measured here on an Intel Iris Xe at 1440 x 900, pixel ratio 1: about 70 fps
 with the whole pass on.
 
@@ -183,6 +183,17 @@ mid-visit the poster comes back until it recovers.
 - The videos use the lighter files (about 0.9–1 MB each) wherever the picture needs fewer than about 800 real pixels, which covers phones and ordinary laptop screens.
 - Touch targets are at least 44 px; the canvas follows its own box, so the address bar sliding away does not resize it.
 
+## Search, geo and the service and area pages
+
+The site is 12 pages: the home page, a services hub and six service pages (`/services/alarm-systems/`, `gate-automation`, `cctv`, `security-hardware`, `control-room`, `armed-response`), and an areas hub and three area pages (`/areas/newcastle/`, `amajuba-district`, `kwazulu-natal`).
+
+- **One source for the words and facts:** `content/site.mjs` (services, areas, contact details, coordinates, the call to action). Everything in it comes from what the client supplied. **No prices anywhere** (the owner's instruction): the call to action is **Request an onsite quote** (a `mailto:` with the service in the subject) next to the phone number.
+- **The pages are generated:** `npm run pages` runs `scripts/build-pages.mjs`, which writes `services/**/index.html` and `areas/**/index.html` from that file (`npm run build` runs it first, and the output is committed so `npm run dev` serves it). Edit `content/site.mjs`, not the generated files. The inner pages share `src/inner.css` and `src/inner.js` and load no animation code.
+- **Metadata is built at build time** by `vite-plugins/seo.mjs` wherever a page has `<!--seo-->`: robots, canonical and `hreflang="en-za"`, geo tags (`geo.region` ZA-KZN, `geo.placename`, `geo.position`, `ICBM`), Open Graph and Twitter cards, and JSON-LD: `LocalBusiness` + `ProfessionalService` (address, coordinates, `areaServed`, `knowsAbout`, contact point, an `OfferCatalog` of the six services with **no prices**), `WebSite`, `WebPage`, `BreadcrumbList` and `Service` on each service page. It also writes `sitemap.xml` and `robots.txt`.
+- **Absolute URLs need the domain:** build with `SITE_URL=https://the-real-domain npm run build`. Without it the build warns and leaves out canonical links, the social image, the sitemap and the absolute URLs in the structured data. `public/og.jpg` (1200 × 630) is cut from the hero poster.
+- The home page links to every service page (a **Details** link on each card) and every area page (About, and the footer), and the inner pages link to each other and back, so every page is reachable in clicks and from the sitemap.
+- To add a service or an area, add it to `content/site.mjs` and run `npm run build`: the page, its links, its schema and its sitemap entry follow.
+
 ## Accessibility
 
 - Reduced motion, Save-Data, a 2G connection, no usable graphics chip or a failed build (force with `/?still`): the hero is the still poster with the same headline and calls to action. No 3D code is downloaded.
@@ -205,11 +216,14 @@ mid-visit the poster comes back until it recovers.
 - **The footage** (the vehicle clip) is AI-generated, so check it for details that do not match the real thing, such as the vehicle's livery and number plate.
 - Copy is built only from the information supplied (services, areas, 24/7 control room and armed response). The intro, approach, "who we work for", "about" and contact wording should be approved. No claims such as years in business, response times, accreditations or pricing are made.
 - **Logo:** redrawn as vector from the vinyl on the vehicle (`node scripts/build-logo.mjs` regenerates `public/logo.svg`, `logo-reverse.svg`, `logo-mark.svg`, the favicon and the symbols in `index.html`). The lettering uses Michroma as a stand-in and the figure is hand-drawn, so swap in the client's real vector logo when available.
+- **The domain and the exact location:** `SITE_URL` for the build, and the coordinates of 89 Scott Street (`site.geo` in `content/site.mjs` is the Newcastle city centre, as a placeholder). Claiming a Google Business Profile for the same name, address and phone number is the biggest local-search step and is the client's to do.
+- **The service and area pages' wording** (`content/site.mjs`) should be approved by the client like the rest of the copy; it only restates what they supplied.
 - Enquiries go by `mailto:` and phone only (the page has no form); connect a form service or backend if the client wants one.
 
 ## Folders
 
-`src/` page code (`scene/` is the 3D hero; `page.css`, `page.js`, `sections.css` (header, menu, ticks, curtain), `motion.js` and `video.js` are the lower page) · `public/` logo, favicon, posters, `video/` (the lower-section videos and their posters) and `img/` (stills of the vehicle clip) · `scripts/` logo generator (and the frame generator for the archived clip hero) · `tools/` `encode-videos.sh`, which makes the page's videos and posters from the source clip ·
+`content/` the words and facts of every page (`site.mjs`) · `vite-plugins/` the SEO plugin · `services/` and `areas/` the generated inner pages (from `scripts/build-pages.mjs`) ·
+`src/` page code (`scene/` is the 3D hero; `inner.js` and `inner.css` are the inner pages; `page.css`, `page.js`, `sections.css` (header, menu, ticks, curtain), `motion.js` and `video.js` are the lower page) · `public/` logo, favicon, posters, `video/` (the lower-section videos and their posters) and `img/` (stills of the vehicle clip) · `scripts/` logo generator (and the frame generator for the archived clip hero) · `tools/` `encode-videos.sh`, which makes the page's videos and posters from the source clip ·
 `dev3d.html` the scene on its own, for development (not in the build) ·
 `ai-brief/` the prompts and the clip an earlier version was built from ·
 `archive/` earlier versions, none in the build: `clip-scrub-hero/` (the footage hero scrubbed by scroll: its `film.js` and `sequence.js`, and the frames),

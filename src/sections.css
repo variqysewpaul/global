@@ -355,7 +355,7 @@
   opacity: 0;
   transform: translateY(calc(var(--u) * 6)) skewY(7deg);
   transform-origin: 0 100%;
-  transition: opacity 1.6s var(--out) calc(0.55s + var(--l, 0) * 0.15s), transform 1.6s var(--out) calc(0.55s + var(--l, 0) * 0.15s);
+  transition: opacity 1.1s var(--out) calc(0.15s + var(--l, 0) * 0.12s), transform 1.3s var(--out) calc(0.15s + var(--l, 0) * 0.12s);
 }
 .is-loaded [data-intro] .sw {
   opacity: 1;
@@ -375,20 +375,20 @@
   transform: none;
 }
 .is-loaded .hero__inner .eyebrow {
-  transition-delay: 0.4s;
+  transition-delay: 0.2s;
 }
 .is-loaded .hero__inner .lede {
-  transition-delay: 1.1s;
+  transition-delay: 0.6s;
 }
 .is-loaded .hero__inner .cta-row {
-  transition-delay: 1.2s;
+  transition-delay: 0.7s;
 }
 /* (animations, not transitions, so the scroll-driven fade of the cue later is not slowed down) */
 .is-loaded .steps {
-  animation: enter 1.2s var(--out) 1.4s backwards;
+  animation: enter 1s var(--out) 0.9s backwards;
 }
 .is-loaded .scroll-cue {
-  animation: enter 1.2s var(--out) 1.6s backwards;
+  animation: enter 1s var(--out) 1.1s backwards;
 }
 @keyframes enter {
   from {

@@ -5,7 +5,7 @@
 //   03 Services    pinned; a camera tracks along six cards, each turning to face you as it passes the middle
 //   04 Response    pinned; a window opens onto the footage, which dollies back as it fills the screen, then pushes in again
 //   05 Clients     big type; a picture follows the pointer between the rows
-//   06 About       a radar sweeps the area we cover; a marquee that leans into the scroll
+//   06 About       a radar sweeps the area we cover
 //   07 Contact     a curved panel rises; the number rolls in digit by digit
 //
 // Under all of it: soft light that drifts at three speeds, a progress line, headlines that lean a little with the scroll speed.
@@ -97,7 +97,7 @@ export function initPage({ lenis, reduced }) {
     approach();
     clients(fine);
     coverage();
-    const stops = [marquee(lenis), lean(lenis)];
+    const stops = [lean(lenis)];
     contact();
     return () => stops.forEach((stop) => stop?.());
   });
@@ -113,15 +113,12 @@ function statement() {
   const text = $('.statement__text');
   if (!text) return;
   const words = maskStatement(text);
-  const leads = $$('.statement__after .lead');
   gsap.set(words, { opacity: 0.12, filter: 'blur(5px)' });
-  gsap.set(leads, { opacity: 0, y: 40 });
   const each = 1.7 / Math.max(1, words.length);
   gsap
-    .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.statement', start: 'top top', end: '+=180%', pin: '.statement__pin', scrub: 0.5, anticipatePin: 1 } })
+    .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.statement', start: 'top top', end: '+=140%', pin: '.statement__pin', scrub: 0.5, anticipatePin: 1 } })
     .to(words, { opacity: 1, filter: 'blur(0px)', duration: 0.4, stagger: each }, 0)
-    .to(text, { scale: 1.025, yPercent: -3, duration: 2.4, transformOrigin: '0% 50%' }, 0)
-    .to(leads, { opacity: 1, y: 0, duration: 0.5, stagger: 0.25, ease: 'power2.out' }, 1.75);
+    .to(text, { scale: 1.025, yPercent: -3, duration: 2.4, transformOrigin: '0% 50%' }, 0);
 }
 
 /* ---------------------------------------------------------------- 02 */
@@ -132,9 +129,16 @@ function approach() {
     ScrollTrigger.create({ trigger: card, start: 'top bottom', end: 'bottom top', onToggle: (s) => card.classList.toggle('is-live', s.isActive) });
     const next = cards[i + 1];
     if (!next) return;
-    // the card steps back as the next one comes up over it
-    gsap.set(card, { '--veil': 0 });
-    gsap.to(card, { scale: 0.92, '--veil': 0.62, ease: 'none', scrollTrigger: { trigger: next, start: 'top 88%', end: 'top 24%', scrub: true } });
+    // the card steps back as the next one comes up over it: it shrinks and a dark veil (a real layer, so only its opacity changes) comes over it
+    const veil = card.querySelector('.card__veil') ?? card.appendChild(Object.assign(document.createElement('i'), { className: 'card__veil' }));
+    gsap.set(veil, { opacity: 0 });
+    gsap.to(card, { scale: 0.92, ease: 'none', scrollTrigger: { trigger: next, start: 'top 88%', end: 'top 24%', scrub: true } });
+    gsap.to(veil, { opacity: 0.62, ease: 'none', scrollTrigger: { trigger: next, start: 'top 88%', end: 'top 24%', scrub: true } });
+    // a video on a card that the next card has mostly covered is not worth decoding
+    const video = $('video', card);
+    if (video) {
+      ScrollTrigger.create({ trigger: next, start: 'top 36%', onEnter: () => video.pause(), onLeaveBack: () => video.play()?.catch(() => {}) });
+    }
   });
 }
 
@@ -154,17 +158,26 @@ function services(wide, lenis) {
   }
   const count = $('.services__count i');
   const bar = $('.services__bar i');
-  const dist = () => Math.max(0, track.scrollWidth - innerWidth);
+  // how far the track must travel for the LAST card to reach the middle (measured from the card itself, not the track's scroll width)
+  const dist = () => {
+    const last = cards[cards.length - 1];
+    return Math.max(0, last.offsetLeft + last.offsetWidth / 2 - innerWidth / 2);
+  };
   const set = cards.map((c) => ({ ry: gsap.quickSetter(c, 'rotationY', 'deg'), z: gsap.quickSetter(c, 'z', 'px'), s: gsap.quickSetter(c, 'scale'), o: gsap.quickSetter(c, 'opacity') }));
   gsap.set(cards, { transformPerspective: 1300 });
   let shown = -1;
+  // each card's centre when the track is at rest, measured once per refresh: while it moves nothing is read from the page (reading
+  // the layout between writes forces the browser to recalculate it for every card, every frame)
+  let centres = [];
+  const measure = () => (centres = cards.map((c) => c.offsetLeft + c.offsetWidth / 2));
+  measure();
   const update = () => {
     const mid = innerWidth / 2;
+    const tx = gsap.getProperty(track, 'x');
     let best = 0;
     let bestA = 9;
     cards.forEach((c, i) => {
-      const r = c.getBoundingClientRect();
-      const d = (r.left + r.width / 2 - mid) / (innerWidth * 0.5); // -1 at the left edge of the screen, 0 in the middle, 1 at the right edge
+      const d = (centres[i] + tx - mid) / (innerWidth * 0.5); // -1 at the left edge of the screen, 0 in the middle, 1 at the right edge
       const a = Math.min(1.4, Math.abs(d));
       set[i].ry(-d * 26); // each card turns to face the camera as it passes the middle
       set[i].z(-a * 240);
@@ -197,7 +210,10 @@ function services(wide, lenis) {
         if (bar) bar.style.transform = `scaleX(${self.progress})`;
         update();
       },
-      onRefresh: update,
+      onRefresh: () => {
+        measure();
+        update();
+      },
     },
   });
   update();
@@ -349,6 +365,7 @@ function clients(fine) {
   // a picture follows the pointer between the rows, leaning into its motion
   const preview = $('.preview');
   const imgs = $$('img', preview);
+  ScrollTrigger.create({ trigger: list, start: 'top bottom+=800', once: true, onEnter: () => imgs.forEach((im) => (im.src = im.dataset.src)) });
   gsap.set(preview, { xPercent: -50, yPercent: -50, scale: 0.85 });
   const xTo = gsap.quickTo(preview, 'x', { duration: 0.7, ease: 'power3' });
   const yTo = gsap.quickTo(preview, 'y', { duration: 0.7, ease: 'power3' });
@@ -358,7 +375,7 @@ function clients(fine) {
     'pointermove',
     (e) => {
       const w = preview.offsetWidth;
-      xTo(Math.min(innerWidth - w / 2 - 24, e.clientX + w * 0.62));
+      xTo(clamp(w / 2 + 24, innerWidth - w / 2 - 24, e.clientX)); // centred on the pointer, behind the text
       yTo(e.clientY);
       rTo(clamp(-12, 12, (e.clientX - lastX) * 0.5));
       lastX = e.clientX;
@@ -368,7 +385,7 @@ function clients(fine) {
   rows.forEach((row, i) =>
     row.addEventListener('pointerenter', () => {
       imgs.forEach((im, j) => im.classList.toggle('is-on', i === j));
-      gsap.to(preview, { opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out', overwrite: 'auto' });
+      gsap.to(preview, { opacity: 0.42, scale: 1, duration: 0.6, ease: 'expo.out', overwrite: 'auto' });
     }),
   );
   list.addEventListener('pointerleave', () => gsap.to(preview, { opacity: 0, scale: 0.85, rotation: 0, duration: 0.45, ease: 'power2.out', overwrite: 'auto' }));
@@ -378,45 +395,12 @@ function clients(fine) {
 function coverage() {
   const radar = $('.radar');
   if (!radar) return;
+  radar.classList.add('is-paused');
+  ScrollTrigger.create({ trigger: radar, start: 'top bottom', end: 'bottom top', onToggle: (self) => radar.classList.toggle('is-paused', !self.isActive) });
   const once = { trigger: radar, start: 'top 84%', once: true };
   gsap.from('.radar svg', { scale: 0.8, opacity: 0, rotate: -26, transformOrigin: '50% 50%', duration: 2, ease: 'expo.out', scrollTrigger: once });
   gsap.from('.r-rings .r', { scale: 0.35, opacity: 0, svgOrigin: '300 300', duration: 1.8, stagger: 0.18, ease: 'expo.out', scrollTrigger: once });
   gsap.from('.r-labels text', { opacity: 0, y: 10, duration: 1.2, stagger: 0.2, delay: 0.8, ease: 'power2.out', scrollTrigger: once });
-}
-
-// a line of the services, endlessly; it speeds up with the scroll, runs backwards when you scroll back, and leans into the speed
-function marquee(lenis) {
-  const row = $('.marquee__row');
-  if (!row) return;
-  if (!row.dataset.doubled) {
-    row.innerHTML += row.innerHTML;
-    row.dataset.doubled = '1';
-  }
-  const setX = gsap.quickSetter(row, 'x', 'px');
-  const setSkew = gsap.quickSetter(row, 'skewX', 'deg');
-  let x = 0;
-  let boost = 0;
-  let skew = 0;
-  let seen = true;
-  new IntersectionObserver(([e]) => (seen = e.isIntersecting), { rootMargin: '200px' }).observe(row.parentElement);
-  const onScroll = ({ velocity }) => (boost = clamp(-40, 40, velocity));
-  lenis.on('scroll', onScroll);
-  const tick = (_, dt) => {
-    if (!seen) return;
-    const half = row.scrollWidth / 2;
-    x -= (70 + boost * 14) * (dt / 1000);
-    if (x <= -half) x += half;
-    if (x > 0) x -= half;
-    setX(x);
-    skew += (clamp(-9, 9, boost * -0.3) - skew) * 0.12;
-    setSkew(skew);
-    boost *= 0.92;
-  };
-  gsap.ticker.add(tick);
-  return () => {
-    gsap.ticker.remove(tick);
-    lenis.off?.('scroll', onScroll);
-  };
 }
 
 /* ---------------------------------------------------------------- 07 */

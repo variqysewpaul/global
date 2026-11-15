@@ -44,6 +44,7 @@ export class SecurityScene {
     this.pos = new THREE.Vector3();
     this.velocity = 0; // how fast the chapter time is changing (the camera's spring)
     this.slow = 0; // consecutive slow measurements at the lowest resolution
+    this.mirrorEvery = lowPower ? 2 : 1; // the floor's mirror is redrawn every this many frames
     this.havePrev = false;
     this.motion = new THREE.Vector2();
     this.tmpA = new THREE.Vector3();
@@ -194,10 +195,9 @@ export class SecurityScene {
   // A mirror re-renders the whole scene each time it is drawn; never do that more than once a frame (every other frame on phones).
   renderOncePerFrame(mirror) {
     const render = mirror.onBeforeRender.bind(mirror);
-    const every = this.lowPower ? 2 : 1;
     let last = -1;
     mirror.onBeforeRender = (...args) => {
-      if (last === this.frameNo || (last >= 0 && this.frameNo - last < every)) return;
+      if (last === this.frameNo || (last >= 0 && this.frameNo - last < this.mirrorEvery)) return;
       last = this.frameNo;
       render(...args);
     };
@@ -385,9 +385,12 @@ export class SecurityScene {
       this.pixelRatio = Math.max(minRatio, this.pixelRatio - 0.25);
       this.resize();
     } else if (avg > 1 / 45 && this.post && ++this.slow >= 2) {
-      // still slow at the lowest resolution, twice running: give up the depth of field first, then the bloom
+      // still slow at the lowest resolution, twice running: first redraw the floor's mirror every other frame, then drop the
+      // multisampling, then the depth of field, then the bloom
       this.slow = 0;
-      if (this.post.dof) this.post.dof = false;
+      if (this.mirrorEvery < 2) this.mirrorEvery = 2;
+      else if (this.post.samples > 0) this.post.setSamples(0);
+      else if (this.post.dof) this.post.dof = false;
       else this.post.bloom = false;
     } else if (avg < 1 / 75 && this.pixelRatio < this.maxPixelRatio) {
       this.pixelRatio = Math.min(this.maxPixelRatio, this.pixelRatio + 0.25);

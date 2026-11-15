@@ -18,8 +18,16 @@ import { initVideos } from './video.js';
 import { initCurtain } from './curtain.js';
 
 gsap.registerPlugin(ScrollTrigger);
-ScrollTrigger.config({ ignoreMobileResize: true }); // the address bar sliding away on a phone is not a resize
+// (no automatic re-measuring on DOMContentLoaded and load: the page measures once, below, while the curtain is still up)
+ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: 'visibilitychange,resize' });
 history.scrollRestoration = 'manual';
+if (import.meta.env.DEV) {
+  window.__ri = [];
+  ScrollTrigger.addEventListener('refreshInit', () => window.__ri.push(Math.round(performance.now())));
+}
+
+// (a frame, or 120 ms if frames are not being drawn, as in a background tab: the page must still set itself up)
+const nextFrame = () => new Promise((r) => (requestAnimationFrame(() => setTimeout(r, 0)), setTimeout(r, 120)));
 
 async function boot() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,12 +44,21 @@ async function boot() {
 
   hero = initHero3D({ reduced, lenis });
   initUI({ lenis, reduced });
+  // The curtain has been painted; give the browser a frame before the heavy set-up, so it is not one long task that delays everything.
+  await nextFrame();
   initPage({ lenis, reduced }); // (before the ticks: the pinned sections must exist before anything measures the page below them)
+  await nextFrame();
   initMotion({ reduced });
   initVideos({ reduced });
 
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
-  loaded.then(() => ScrollTrigger.refresh());
+  // measure once, as soon as the fonts are in (the curtain is still up); again later only if the page turned out a different height
+  const measured = { h: 0 };
+  const measure = () => {
+    ScrollTrigger.refresh();
+    measured.h = document.documentElement.scrollHeight;
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(measure, 30));
+  loaded.then(() => Math.abs(document.documentElement.scrollHeight - measured.h) > 2 && ScrollTrigger.refresh());
   // development only: ?y=7000 jumps to that scroll position once the page is up (pictures can then be taken without a visible window)
   if (import.meta.env.DEV) {
     const y = new URLSearchParams(location.search).get('y');

@@ -3,7 +3,7 @@
 // and fades, the curtain fades away, and the header and hero text come in (the entrance transitions are in sections.css, and wait
 // for the `is-loaded` class on <html> that this adds).
 //
-// It never makes anyone wait for long: a minimum of 1.7 s the first time (so the fill can be seen), under a second on repeat visits
+// It never makes anyone wait for long: a minimum of 1.1 s the first time (so the fill can be seen), under a second on repeat visits
 // in the same session and with reduced motion. Loading is waited for only up to 3.2 s (after that the opening picture, which is
 // the same frame as the 3D scene's, stands in and the scene fades in over it), and nothing holds the curtain longer than 5 s. The page is locked from
 // scrolling behind it.
@@ -29,8 +29,8 @@ export function initCurtain({ lenis, reduced, progress }) {
   } catch {
     /* private mode: treat as a first visit */
   }
-  const minMs = reduced ? 400 : seen ? 900 : 1700;
-  const sceneMs = 3200; // how long loading is waited for
+  const minMs = reduced ? 300 : seen ? 600 : 1100;
+  const sceneMs = 2800; // how long loading is waited for
   const maxMs = 5000;
   const start = performance.now();
 
@@ -55,7 +55,7 @@ export function initCurtain({ lenis, reduced, progress }) {
       // after sceneMs, whatever is still loading no longer holds the curtain
       const real = t >= sceneMs ? 1 : 0.15 * done.fonts + 0.25 * done.poster + 0.6 * Math.min(1, progress());
       const target = t >= maxMs ? 1 : Math.min(real, t / minMs);
-      shown += (target - shown) * (1 - Math.exp(-dt / 160)); // by elapsed time, so a throttled background tab catches up at once
+      shown += (target - shown) * (1 - Math.exp(-dt / 90)); // by elapsed time, so a throttled background tab catches up at once
       if (target >= 1 && shown > 0.995) shown = 1;
       el.style.setProperty('--p', shown.toFixed(3));
       if (shown < 1) return;
@@ -67,16 +67,18 @@ export function initCurtain({ lenis, reduced, progress }) {
       }
       // the fill is complete: the mark rises and fades, then the curtain fades and the page's entrance begins
       el.classList.add('is-done');
+      // the entrance starts while the mark is still rising, and the curtain fades away under it (the first thing to read, the
+      // headline, is on screen about a second sooner than when the curtain finished first)
+      setTimeout(finish, reduced ? 0 : 280);
       setTimeout(
         () => {
           el.classList.add('is-hide');
-          finish();
           setTimeout(() => {
             el.remove();
             resolve();
           }, 700);
         },
-        reduced ? 0 : 750,
+        reduced ? 0 : 480,
       );
     }, 40);
   });
