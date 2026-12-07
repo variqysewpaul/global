@@ -21,6 +21,7 @@ import { createRenderer, MAXB } from './board/gl.js';
 import { cables } from './art/cables.js';
 import { loadRelief } from './art/relief.js';
 import { createPage } from './page.js';
+import { createSnaps, where } from './snap.js';
 import { initChrome } from './chrome.js';
 
 // (the year in the footer)
@@ -40,6 +41,21 @@ const DETECT = params.has('detect');
 // still fills in the house's card. PAGE stands in for a piece where the wall's own lamp wanders over one of its parts.
 const page = createPage(gfx, { calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
 const PAGE = { shown: 9 };
+// the points the scroll comes to rest at (src/snap.js): the three pieces, the house and its parts, armed response's beats
+// (in screens from its start: the words, the signal crossing town, the vehicle's way, dawn), and what comes after it
+const RESPONSE_BEATS = [0, 2.3, 4.4, 6.6];
+createSnaps(() => {
+  const H = window.innerHeight;
+  const ys = [...document.querySelectorAll('.pv-sec')].map(where);
+  ys.push(...page.snaps());
+  const resp = document.getElementById('response');
+  if (resp) ys.push(...RESPONSE_BEATS.map((s) => where(resp) + s * H));
+  for (const id of ['company', 'owner', 'team', 'quote']) {
+    const el = document.getElementById(id);
+    if (el) ys.push(where(el));
+  }
+  return ys;
+});
 
 // one piece to each section of the page, in order.
 //   box     the part of its picture the piece itself takes up (left, top, right, bottom, as parts of the picture)

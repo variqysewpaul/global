@@ -1441,3 +1441,29 @@ html:has(.pv) {
     gap: 26px;
   }
 }
+
+/* the points the scroll comes to rest at (src/snap.js): with a mouse, src/snap.js steps from point to point; on a touch
+   screen the page settles on a point when it comes to rest near one */
+@media (hover: none) {
+  html {
+    scroll-snap-type: y proximity;
+  }
+}
+.snap-layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  pointer-events: none;
+}
+.snap-layer i {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-snap-type: none;
+  }
+}

@@ -7,7 +7,7 @@
 //   Armed response is src/response.js: the streets cut in the plaster, the night over them, and back.
 import { systems } from '../content/systems.mjs';
 import { PLAN, PLAN_LOOK, housePlan, figures } from './art/plan.js';
-import { HOUSE, DEVICES, look, place } from './art/house.js';
+import { HOUSE, DEVICES, WALK, stopView, look, place } from './art/house.js';
 import { loadRelief } from './art/relief.js';
 import { loadModel } from './art/model.js';
 import { createResponse } from './response.js';
@@ -69,6 +69,8 @@ export function createPage(gfx, { calm = false } = {}) {
     .join('');
   const parts = [...list.children];
   let active = -1;
+  // (once the parts are being read the eye walks in by itself; "Whole house" keeps it out until the next part)
+  let heldOut = false;
   let tops = []; // where each part begins on the page
   let lineY = 300; // how far down the window the line is that a part has to reach to be the one in hand
   let span = { top: 0, bottom: 1, flow: 1e9, phone: false };
@@ -84,6 +86,7 @@ export function createPage(gfx, { calm = false } = {}) {
     // (a number that is pressed brings its part to the line, and takes the eye into the house, to that part)
     b.addEventListener('click', () => {
       window.scrollTo(0, tops[i] - lineY + 30);
+      heldOut = false;
       enter(true);
     });
     fit.append(b);
@@ -100,6 +103,7 @@ export function createPage(gfx, { calm = false } = {}) {
   const mark = (i) => {
     if (i === active) return;
     active = i;
+    heldOut = false;
     spots.forEach((b, k) => b.setAttribute('aria-current', k === i));
     parts.forEach((el, k) => el.classList.toggle('is-on', k === i));
   };
@@ -149,7 +153,7 @@ export function createPage(gfx, { calm = false } = {}) {
   }
   const tip = document.createElement('p');
   tip.className = 'hs-tip';
-  tip.textContent = `${window.matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} a number to go inside`;
+  tip.textContent = `Scroll to walk through the house, or ${window.matchMedia('(hover: none)').matches ? 'tap' : 'click'} a number`;
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'hs-back';
@@ -165,9 +169,14 @@ export function createPage(gfx, { calm = false } = {}) {
     if (on) devices();
   }
   fit.addEventListener('pointerenter', finer);
-  back.addEventListener('click', () => enter(false));
+  back.addEventListener('click', () => {
+    heldOut = true;
+    enter(false);
+  });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') enter(false);
+    if (e.key !== 'Escape' || !inside) return;
+    heldOut = true;
+    enter(false);
   });
   if (gfx) {
     const fetchIt = () =>
@@ -277,6 +286,10 @@ export function createPage(gfx, { calm = false } = {}) {
       let at = 0;
       for (let i = 1; i < N; i++) if (tops[i] <= y0 + lineY) at = i;
       mark(at);
+      // the walk: in once the first part has reached the line, out above it
+      const reading = y0 + lineY >= tops[0] - 40;
+      if (!reading) heldOut = false;
+      if (reading !== inside && !(reading && heldOut)) enter(reading);
       // on a phone the parts go by under the plan, and are cut off at its foot (the wall draws the plan behind the page,
       // so the plan cannot hide them itself)
       const cut = span.phone ? Math.max(0, Math.round(plan.getBoundingClientRect().bottom - list.getBoundingClientRect().top)) : 0;
@@ -292,22 +305,34 @@ export function createPage(gfx, { calm = false } = {}) {
         // the model: it turns to show the part in hand (and is never quite still), and what belongs to that part is pink.
         // The eye goes where it is wanted (see "The eye" above), and never at once.
         const part = HOUSE.parts[systems[active].id];
-        const k = calm ? 1 : 1 - Math.exp(-dt * 2.3);
-        const aim = inside ? part.focus : HOUSE.rest;
-        // (while it still has a way to go across the house it stays back, and comes in as it arrives)
+        const k = calm ? 1 : 1 - Math.exp(-dt * (inside ? WALK.rate : 2.3));
+        // inside, the eye stands at the part's stop at a person's height (WALK); while it still has a long way to go it
+        // rises over the walls to look down, and comes down into the room as it arrives
+        const stop = inside ? stopView(WALK.stops[systems[active].id]) : null;
+        const aim = stop ? stop.focus : HOUSE.rest;
         const far = Math.hypot(aim[0] - eye.f[0], aim[2] - eye.f[2]);
-        const zoom = inside ? mix(part.zoom || NEAR.zoom, NEAR.hop, ease(clamp((far - 0.1) / 0.6))) : 1;
+        const L = WALK.lift;
+        const lift = stop ? ease(clamp((far - 0.04) / L.reach)) : 0;
+        // (how big it must be drawn for the eye to see WALK.fov degrees from the top of the window to the bottom)
+        const seeH = Math.min(r.height + r.width * NEAR.pad * 2, H - 100);
+        const walkZoom = stop ? (seeH / 2 / (stop.d * Math.tan((WALK.fov / 2) * (Math.PI / 180)))) / (r.width / HOUSE.across) : 1;
+        const zoom = stop ? Math.exp(mix(Math.log(walkZoom), Math.log(L.zoom), lift)) : 1;
         for (let c = 0; c < 3; c++) eye.f[c] += (aim[c] - eye.f[c]) * k;
         eye.lz += (Math.log(zoom) - eye.lz) * k;
-        eye.tilt += ((inside ? part.tilt || NEAR.tilt : HOUSE.tilt) - eye.tilt) * k;
-        eye.lens += ((inside ? NEAR.lens : 0) - eye.lens) * k;
+        eye.tilt += ((stop ? mix(stop.tilt, L.tilt, lift) : HOUSE.tilt) - eye.tilt) * k;
+        // (the lens is eased by its logarithm: from looking down to standing in a room it grows tenfold)
+        const lensAim = stop ? Math.exp(mix(Math.log(stop.lens), Math.log(L.lens), lift)) : 0;
+        eye.lens = eye.lens <= 0.01 || lensAim === 0 ? eye.lens + (lensAim - eye.lens) * k : Math.exp(Math.log(eye.lens) + (Math.log(lensAim) - Math.log(eye.lens)) * k);
         const into = clamp(eye.lz / Math.log(NEAR.zoom)); // how far in it is: 0 the whole house, 1 inside
         const sway = calm ? 0 : HOUSE.sway * (1 - 0.6 * into) * Math.sin(now / 2600);
-        eye.yaw += ((inside ? part.turn : part.yaw) - eye.yaw) * k;
+        // (the turn takes the short way round)
+        let yawAim = stop ? stop.yaw : part.yaw;
+        yawAim += Math.round((eye.yaw - yawAim) / 360) * 360;
+        eye.yaw += (yawAim - eye.yaw) * k;
         const m = look(eye.yaw + sway, eye.tilt);
         // the walls in the way of the part in hand are cut down once the eye is inside. Going on to another part, the
         // walls of the last one come up first (quickly), and then the next one's go down.
-        const want = inside && part.cut ? systems[active].id : null;
+        const want = null; // (on the walk the eye stands in the room itself: no wall is in its way)
         if (calm) {
           eye.cutOf = want;
           eye.cut = want ? 1 : 0;
@@ -371,8 +396,9 @@ export function createPage(gfx, { calm = false } = {}) {
           cut: lines ? [lines[0], lines[1], HOUSE.parts[eye.cutOf].turn < 0 ? 1 : -1, 1] : null,
           kerb: NEAR.kerb,
           air: HOUSE.air,
-          spot: part.spot,
-          pink: ease(rise),
+          // (standing in a room, the pink keeps closer to the part: at full reach it would fill the room)
+          spot: [part.spot[0], part.spot[1], part.spot[2], part.spot[3] * mix(1, 0.5, into)],
+          pink: ease(rise) * mix(1, 0.8, into),
           ground: HOUSE.ground,
           frame: win,
           hold: clamp(into * 5),
@@ -449,5 +475,7 @@ export function createPage(gfx, { calm = false } = {}) {
     return out;
   }
 
-  return { update };
+  // where the page comes to rest in the house (src/snap.js): the whole house, then each part where the eye arrives at it
+  const snaps = () => [span.top, ...tops.map((t) => t - lineY + 30)];
+  return { update, snaps };
 }

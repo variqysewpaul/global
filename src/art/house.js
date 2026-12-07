@@ -62,6 +62,38 @@ export const HOUSE = {
   },
 };
 
+// The walk through the house (7 Dec 2026). Once the parts are being read, the eye goes in at a person's height and stands
+// in each part's room, looking at where its device belongs. Between parts it rises over the walls (the model has no
+// roof), glides across and comes down into the next room, so it never passes through a wall. A metre is about 0.08 of
+// the model's units (the walls stand 0.21 over the floor), so a person's eye is about 0.13 over the floor at 0.051.
+//   eye   where the eye stands; look: what it looks at
+//   fov   how wide it sees, in degrees from the top of the window to the bottom
+//   lift  while it still has a long way to go it rises to look down from this tilt, with this lens and zoom (the
+//         house drawn this many times bigger than when it is whole); reach: how far (in units across the plot) it
+//         has to go for the whole rise; rate: how quickly it gets where it is going (higher is quicker)
+export const WALK = {
+  fov: 64,
+  lift: { tilt: 58, lens: 0.6, zoom: 1.5, reach: 0.4 },
+  rate: 1.7,
+  stops: {
+    gate: { eye: [0.62, 0.18, 0.66], look: [0.47, 0.11, 0.94] }, // on the driveway, facing the gate and its motor
+    cctv: { eye: [0.56, 0.18, 0.82], look: [0.76, 0.21, 0.4] }, // by the gate, looking back at the garage's corner
+    beams: { eye: [-0.22, 0.19, 0.97], look: [-0.42, 0.13, 0.6] }, // in the front garden, facing the lounge's windows
+    motion: { eye: [-0.24, 0.18, 0.52], look: [-0.5, 0.12, 0.22] }, // in the lounge, across from the couch
+    smoke: { eye: [-0.08, 0.18, -0.06], look: [-0.22, 0.12, -0.3] }, // in the kitchen
+    panel: { eye: [-0.5, 0.18, 0.5], look: [-0.19, 0.14, 0.3] }, // from the lounge, facing the wall it shares with the passage (the passage itself is roofed over in the model)
+    recorder: { eye: [0.08, 0.18, 0.4], look: [0.22, 0.1, 0.14] }, // in the study, behind the desk
+    panic: { eye: [0.08, 0.18, -0.02], look: [0.2, 0.1, -0.28] }, // in the bedroom, by the door
+  },
+};
+// The eye's settings for a stop: what it looks at, how it is turned and tilted, the lens (1 over how far the eye is
+// from what it looks at), and that distance
+export function stopView(stop) {
+  const v = [stop.eye[0] - stop.look[0], stop.eye[1] - stop.look[1], stop.eye[2] - stop.look[2]];
+  const d = Math.hypot(v[0], v[1], v[2]);
+  return { focus: stop.look, yaw: Math.atan2(-v[0], v[2]) / rad, tilt: Math.asin(v[1] / d) / rad, lens: 1 / d, d };
+}
+
 // The way the page looks at the model: turned by yaw about its upright, seen from tilt degrees above the ground. Nine
 // numbers, a row at a time, that take a place in the model to the screen: x to the right, y down, z out of the wall.
 // The device of each part, by the part's id: a sculpture of its own (public/relief, made by tools/bake-relief.py from a
