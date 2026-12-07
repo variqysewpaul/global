@@ -67,8 +67,8 @@ html:has(.nt) {
 .nt-rail,
 .nt-credit,
 .nt-pip figcaption {
-  font: 500 11px/1 var(--mono);
-  letter-spacing: 0.14em;
+  font: 600 14px/1 var(--sans);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .nt-tag {
@@ -163,8 +163,8 @@ html:has(.nt) {
   left: 0;
   top: 0;
   margin: 0;
-  font: 500 10px/1.5 var(--mono);
-  letter-spacing: 0.18em;
+  font: 600 13px/1.5 var(--sans);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
   color: rgba(255, 178, 214, 0.5);
@@ -183,7 +183,7 @@ html:has(.nt) {
 /* the three places the story happens at: brighter, with a second line under the first */
 .nt-name.is-key {
   color: #fff;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.05em;
   text-shadow: 0 0 12px rgba(6, 4, 10, 0.9);
 }
 .nt-name.is-key small {
@@ -225,7 +225,7 @@ html:has(.nt) {
   position: absolute;
   left: 0;
   bottom: calc(100% + 9px);
-  font-size: 10px;
+  font-size: 13px;
   color: var(--pink-ink);
 }
 
@@ -241,7 +241,7 @@ html:has(.nt) {
   padding: 0;
   list-style: none;
   transform: translateY(-50%);
-  font-size: 9.5px;
+  font-size: 13px;
   color: rgba(255, 190, 222, 0.42);
   text-align: right;
 }
@@ -276,7 +276,7 @@ html:has(.nt) {
   display: flex;
   align-items: center;
   gap: 26px;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--soft);
   pointer-events: none;
 }
@@ -316,7 +316,7 @@ html:has(.nt) {
   bottom: 26px;
   z-index: 3;
   margin: 0;
-  font-size: 10px;
+  font-size: 13px;
   color: var(--soft);
   transition: opacity 0.5s linear;
 }
@@ -382,7 +382,7 @@ html:has(.nt) {
     font-size: clamp(32px, 9vw, 44px);
   }
   .nt .lede {
-    font-size: 15px;
+    font-size: 17px;
     line-height: 1.5;
   }
   .nt-copy .cta {
@@ -392,13 +392,13 @@ html:has(.nt) {
   .nt-credit {
     left: 22px;
     bottom: 22px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .nt-hud {
     right: 22px;
     bottom: 22px;
     gap: 14px;
-    font-size: 9px;
+    font-size: 12px;
   }
   /* the foot of a phone's screen has room for the hint or the credit, and the scale: the time goes under the header */
   .nt-clock {
@@ -410,7 +410,7 @@ html:has(.nt) {
     display: none;
   }
   .nt-pip figcaption {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 @media (max-width: 899px) and (max-height: 700px) {
@@ -420,7 +420,7 @@ html:has(.nt) {
     font-size: clamp(28px, 8vw, 36px);
   }
   .nt .lede {
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 /* with no picture to draw (no WebGL2), the words are simply a page */

@@ -9,7 +9,8 @@
   --pink: #e4348a;
   --pink-ink: #c91f74;
   --on-pink: #fff;
-  --serif: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+  /* headings: the same plain sans as the text, set heavier (a corporate look, chosen 7 Dec 2026 over the editorial serif) */
+  --serif: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -42,7 +43,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 400 17px/1.55 var(--sans);
+  font: 400 18px/1.6 var(--sans);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -79,7 +80,7 @@ button {
   cursor: pointer;
 }
 em {
-  font-style: italic;
+  font-style: normal;
 }
 :focus-visible {
   outline: 2px solid var(--pink-ink);
@@ -123,19 +124,19 @@ em {
 .h1,
 .h2 {
   font-family: var(--serif);
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 0.98;
+  font-weight: 650;
+  letter-spacing: -0.028em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 .display {
-  font-size: clamp(46px, 5.7vw, 96px);
+  font-size: clamp(40px, 5vw, 84px);
 }
 .h1 {
-  font-size: clamp(44px, 5.2vw, 88px);
+  font-size: clamp(38px, 4.6vw, 76px);
 }
 .h2 {
-  font-size: clamp(38px, 4.1vw, 68px);
+  font-size: clamp(32px, 3.6vw, 58px);
 }
 .display em,
 .h1 em,
@@ -149,7 +150,7 @@ em {
   text-wrap: pretty;
 }
 .lede {
-  font-size: clamp(17px, 1.25vw, 20px);
+  font-size: clamp(19px, 1.4vw, 22px);
 }
 
 /* the small technical label: a number, a rule, then the words */
@@ -157,8 +158,8 @@ em {
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 500 11px/1.2 var(--mono);
-  letter-spacing: 0.14em;
+  font: 600 14px/1.2 var(--sans);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--soft);
 }
@@ -253,15 +254,15 @@ em {
   line-height: 1;
 }
 .brand__word b {
-  font: 600 15px/1 var(--sans);
-  letter-spacing: 0.22em;
+  font: 750 18px/1 var(--sans);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 .brand__word i {
   margin-top: 5px;
-  font: 500 9.5px/1 var(--mono);
+  font: 600 13px/1 var(--sans);
   font-style: normal;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--pink-ink);
 }
@@ -282,8 +283,8 @@ em {
   transform: translate(-50%, -50%);
   padding: 4px 7px;
   background: color-mix(in srgb, var(--paper) 78%, transparent);
-  font: 500 10px/1 var(--mono);
-  letter-spacing: 0.14em;
+  font: 600 13px/1 var(--sans);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--ink);
