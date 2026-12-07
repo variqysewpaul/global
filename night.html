@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- A working preview of a different direction, "One night in Newcastle" (not part of the built site): a black page drawn
+     in the brand's pink light, the way a night camera sees. The visitor sets off an alarm, and the page follows that one
+     signal across the real streets of Newcastle to the control room, and out again with the response vehicle.
+     Open it on the dev server: http://localhost:5173/night.html -->
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Preview · One night in Newcastle · Global Security Solutions</title>
+    <meta name="theme-color" content="#06040A" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/night/motion-sensor.webp" as="fetch" crossorigin />
+    <link rel="preload" href="/relief/motion-sensor-form.png" as="fetch" crossorigin />
+    <link rel="preload" href="/night/newcastle.json" as="fetch" crossorigin />
+    <!-- black from the first moment, and nothing on it until the page's own script has drawn the picture once -->
+    <style>
+      html { background: #06040a; }
+      body:not(.is-live) > :not(canvas) { opacity: 0 !important; }
+      body:not(.is-live) * { transition: none !important; }
+    </style>
+  </head>
+  <body class="nt">
+    <canvas id="scope" aria-hidden="true"></canvas>
+    <div class="nt-veil" aria-hidden="true"></div>
+    <div class="nt-names" aria-hidden="true"></div>
+
+    <header class="nt-hdr">
+      <a class="brand" href="/night.html">
+        <svg class="brand__mark" viewBox="10 6 120 158" width="34" height="45" aria-hidden="true">
+          <mask id="g1" maskUnits="userSpaceOnUse" x="0" y="0" width="150" height="130">
+            <rect x="0" y="0" width="150" height="130" fill="#fff" />
+            <g fill="none" stroke="#000" stroke-width="4.6" stroke-linecap="round">
+              <path d="M70 8V116" />
+              <ellipse cx="70" cy="62" rx="20.8" ry="53" />
+              <ellipse cx="70" cy="62" rx="39.52" ry="53" />
+              <path d="M27.2 29.76Q70 44.76 112.8 29.76M17.05 51.6Q70 66.6 122.95 51.6M17.27 73.44Q70 88.44 122.73 73.44M25.64 92.16Q70 107.16 114.36 92.16" />
+            </g>
+          </mask>
+          <circle cx="70" cy="62" r="52" fill="#e0368c" mask="url(#g1)" />
+          <g fill="currentColor">
+            <path d="M72.5 107.5L84.5 105.5L88.5 112L92 130L83 131.5L77 121Z" />
+            <circle cx="76.5" cy="101.5" r="5.2" />
+          </g>
+          <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M73.5 108L65.5 97" stroke-width="5.6" />
+            <path d="M85 107L101.5 103.5" stroke-width="5.6" />
+            <path d="M89 129L109.5 126.5L107 146" stroke-width="8" />
+            <path d="M107 146L113.5 147.5" stroke-width="4.4" />
+            <path d="M86 132L66.5 142L45.5 158" stroke-width="7" />
+          </g>
+        </svg>
+        <span class="brand__word"><b>Global</b><i>Security Solutions</i></span>
+      </a>
+      <!-- the versions being compared: the two stone walls, and this one -->
+      <p class="nt-tag">Preview · <a href="/">reveal</a> / <a href="/?detect">detection</a> / <a href="/night.html" aria-current="page">night</a></p>
+      <a class="nt-tel" href="tel:+27343154237">034 315 4237</a>
+    </header>
+
+    <main>
+      <!-- 1. the alarm: one sensor, and the field it watches -->
+      <section class="nt-act" data-act="0">
+        <div class="nt-copy">
+          <p class="kicker"><span>01</span><i>Alarm systems &amp; intruder detection</i></p>
+          <h1 class="display">Always listening. <em>Always on the way.</em></h1>
+          <p class="lede">A control room that never switches off, and armed response that’s already rolling — protecting homes and businesses across Newcastle and the Amajuba District.</p>
+        </div>
+      </section>
+      <!-- 2. the signal crosses town to the control room -->
+      <section class="nt-act" data-act="1">
+        <div class="nt-copy">
+          <p class="kicker"><span>02</span><i>24-hour control room</i></p>
+          <h2 class="h1">Every signal ends up <em>in safe hands.</em></h2>
+          <p class="lede">Every alarm, panic button and sensor trigger reaches our control room. An operator checks the signal and, when a response is needed, armed response vehicles are dispatched.</p>
+        </div>
+      </section>
+      <!-- 3. the response vehicle goes out through the streets -->
+      <section class="nt-act" data-act="2">
+        <div class="nt-copy">
+          <p class="kicker"><span>03</span><i>Armed response</i></p>
+          <h2 class="h1">Always on <em>the way.</em></h2>
+          <p class="lede">Armed response vehicles dispatched day or night, weekends and public holidays included.</p>
+          <p class="cta"><a class="btn btn--pink" href="mailto:globalsecurity@telkomsa.net?subject=Onsite%20quote%20request%20%E2%80%94%20Armed%20response">Request an onsite quote</a></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- the response vehicle, as the night camera sees it: the picture itself is drawn by the canvas, into this frame -->
+    <figure class="nt-pip" aria-hidden="true"><figcaption>Response vehicle</figcaption></figure>
+
+    <!-- the instrument's own readings: where the story has got to, the time in Newcastle, the scale of the map, north -->
+    <ol class="nt-rail" aria-hidden="true">
+      <li>Alarm</li>
+      <li>Control room</li>
+      <li>Response</li>
+    </ol>
+    <div class="nt-hud" aria-hidden="true">
+      <p class="nt-clock">Newcastle <b></b></p>
+      <p class="nt-scale"><i></i><b></b></p>
+      <p class="nt-north"><i></i>N</p>
+    </div>
+    <p class="nt-hint" aria-hidden="true"><i></i><span></span></p>
+    <p class="nt-credit"><span class="nt-wide">Streets </span>© <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors</p>
+    <i class="nt-dot" aria-hidden="true"></i>
+    <script type="module" src="/src/night.js"></script>
+  </body>
+</html>

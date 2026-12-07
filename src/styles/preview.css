@@ -1,0 +1,1428 @@
+/* The preview of the wall (preview.html): almost no page, so the stone and the reveal can be judged on their own. */
+/* The wall is a mid grey (immersive-g.com's plaster), darker than the site's paper, so the soft grey and the pinks used
+   for words are deepened here to keep their contrast on it: soft grey 5.7 to 1, small pink 4.6 to 1, large pink 3.2 to 1. */
+.pv {
+  --paper: #bfbfbf;
+  --soft: #3f3e3c;
+  --pink-ink: #960d52;
+  --pink-big: #be1a6c;
+  background: var(--paper);
+}
+.pv .display em,
+.pv .h1 em {
+  color: var(--pink-big);
+}
+/* a scroll bar in the wall's own greys, where the browser shows one, instead of a white strip down the side */
+html:has(.pv) {
+  scrollbar-color: #8a8a8a #bfbfbf;
+}
+#wall {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pv-hdr {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 72px;
+  /* (the cable run comes down the last 50px of the wall, at the right-hand edge: the phone number keeps left of it) */
+  padding: 0 max(var(--gut), 64px) 0 20px;
+}
+.pv-tag,
+.pv-tel,
+.pv-hint {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pv-tag {
+  color: var(--soft);
+}
+/* the two versions of the wall: the one being looked at is in ink and underlined */
+.pv-tag a {
+  padding: 12px 2px;
+}
+.pv-tag a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  .pv-tag a:not([aria-current]):hover {
+    color: var(--ink);
+  }
+}
+.pv-tel {
+  margin-left: auto;
+  padding: 14px 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+/* (neither the name nor the number may fold onto a second line when the header is short of room) */
+.pv-hdr .brand {
+  flex: none;
+}
+.pv-sec {
+  position: relative;
+  height: 100svh;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--gut) 12svh 9vw;
+  pointer-events: none;
+}
+.pv-copy {
+  max-width: min(36vw, 560px);
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.9s var(--ease), transform 1s var(--ease);
+}
+.is-in .pv-copy {
+  opacity: 1;
+  transform: none;
+}
+.pv .display,
+.pv .h1 {
+  margin: 18px 0;
+  font-size: clamp(40px, 4.4vw, 76px);
+}
+.pv-hint {
+  position: fixed;
+  left: 9vw;
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--soft);
+}
+.pv-hint i {
+  width: 40px;
+  height: 1px;
+  background: currentColor;
+}
+.pv-hint [data-touch],
+.is-touch .pv-hint [data-fine] {
+  display: none;
+}
+.is-touch .pv-hint [data-touch] {
+  display: inline;
+}
+.pv-dot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+}
+@media (max-width: 899px) {
+  .pv-tag {
+    display: none;
+  }
+  /* (clear of the cable run, which is narrower here: the last 40px at the right-hand edge; the rest is drawn in so that
+     the name and the number fit side by side on a phone 360px wide) */
+  .pv-hdr {
+    gap: 10px;
+    padding: 0 50px 0 16px;
+  }
+  .pv-hint {
+    left: 22px;
+  }
+  /* (the cable run comes down the right-hand edge, so the words keep a little further from it) */
+  .pv-sec {
+    padding: 0 44px 9svh 22px;
+  }
+  .pv-copy {
+    max-width: none;
+  }
+  .pv .display,
+  .pv .h1 {
+    font-size: clamp(34px, 9.6vw, 46px);
+  }
+  .pv .lede {
+    font-size: 15.5px;
+  }
+}
+/* a short phone: the words take less room, so they stay below the piece and not over the foot of it */
+@media (max-width: 899px) and (max-height: 700px) {
+  .pv-sec {
+    padding-bottom: 8svh;
+  }
+  .pv .display,
+  .pv .h1 {
+    margin: 12px 0;
+    font-size: clamp(30px, 8.6vw, 40px);
+  }
+  .pv .lede {
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+}
+/* the narrowest phones: the header's words are set a little closer */
+@media (max-width: 350px) {
+  .pv-hdr {
+    gap: 6px;
+    padding-left: 12px;
+  }
+  .pv-hdr .brand__word i {
+    letter-spacing: 0.08em;
+  }
+  .pv-tel {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* ———————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+   The whole page, on the wall. After the three pieces come two parts that are held on the screen while they are scrolled
+   through (a house and its systems; armed response, where the wall becomes the night map), and then the company, the
+   owner, the team and the quote, which scroll like any page. Everything is laid over the wall, and the wall draws what
+   belongs to each part behind it: the plan of the house, the streets, the frames that wait for photographs.
+   ——————————————————————————————————————————————————————————————————————————————————————————————————————————————————— */
+.pv [data-touch],
+.is-touch .pv [data-fine] {
+  display: none;
+}
+.is-touch .pv [data-touch] {
+  display: inline;
+}
+#scope {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+.pv .h2 em {
+  color: var(--pink-big);
+}
+.pv-hint {
+  transition: opacity 0.5s linear;
+}
+.pv-hint.is-off {
+  opacity: 0;
+}
+/* the header's words turn light while the night is over them */
+.pv-hdr {
+  transition: color 0.4s linear;
+}
+.pv-hdr .brand,
+.pv-hdr .brand__word i,
+.pv-tag {
+  transition: color 0.4s linear;
+}
+.is-dark .pv-hdr {
+  --ink: #f4eef1;
+  --soft: #b9aab4;
+  --pink-ink: #ff6eb0;
+  color: var(--ink);
+}
+.is-dark .pv-dot {
+  background: #fff;
+}
+
+/* something that waits for the client: marked wherever it stands */
+.pv-todo {
+  display: inline-block;
+  margin: 0;
+  padding: 5px 8px 4px;
+  border: 1px dashed currentColor;
+  font: 500 9.5px/1.35 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pink-ink);
+}
+
+/* a part that is held on the screen: --len screens of scrolling go by while it is */
+.pv-stage {
+  position: relative;
+  height: calc((var(--len, 4) + 1) * 100svh);
+}
+.pv-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* ——— 04: the house ———
+   The plan stays on the screen while the parts of the system go by beside it, one after another, and the part being read is
+   marked on the plan. The wall draws the plan into .hs-fit, which is as big as fits and keeps the plan's own shape (33 by
+   26 metres); the numbers on it, the rooms' names and the list of parts are made by src/page.js from content/systems.mjs. */
+.pv-house {
+  position: relative;
+  /* (nothing of the house may make the page wider than the screen: its numbers ride far out once the eye is inside) */
+  overflow-x: clip;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(330px, 0.8fr);
+  gap: clamp(28px, 4.4vw, 84px);
+  align-items: start;
+  padding: 0 max(var(--gut), 64px) 0 5vw;
+}
+.hs-plan {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-width: 0;
+  padding: 108px 0 56px;
+}
+.hs-box {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.hs-fit {
+  position: relative;
+  width: min(100cqw, 100cqh * 33 / 26);
+  aspect-ratio: 33 / 26;
+}
+.hs-note {
+  position: absolute;
+  left: 4.6%;
+  bottom: 100%;
+  white-space: nowrap;
+}
+.hs-room {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  font: 500 9px/1 var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(21, 22, 26, 0.5);
+  pointer-events: none;
+}
+/* The house itself, once its model has come (src/page.js adds .is-model): the box takes the shape the model needs
+   whichever way it is turned, the rooms' names go, and each number is moved to where its part is on the model. */
+.hs-fit.is-model {
+  width: min(100cqw, 100cqh * 1.16);
+  aspect-ratio: 1.16;
+}
+.hs-fit.is-model .hs-room {
+  display: none;
+}
+.hs-fit.is-model .hs-spot {
+  left: 0;
+  top: 0;
+  transition: opacity 0.3s;
+}
+/* (once the eye is inside the house, a number that has left the window is put away) */
+.hs-fit.is-model .hs-spot.is-out {
+  opacity: 0;
+  pointer-events: none;
+}
+/* over the house: what a number does, and the way back out of it */
+.hs-tip,
+.hs-back {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  margin: 0;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+.hs-tip {
+  color: rgba(21, 22, 26, 0.6);
+  pointer-events: none;
+}
+.hs-back {
+  z-index: 90;
+  margin: 0 0 -8px -12px;
+  padding: 9px 13px 9px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(222, 221, 218, 0.86);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 1px 2px 6px rgba(21, 22, 26, 0.16);
+  color: var(--pink-ink);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+.hs-back::before {
+  content: '\2190';
+  margin-right: 8px;
+}
+.hs-fit.is-inside .hs-back {
+  opacity: 1;
+  pointer-events: auto;
+}
+.hs-fit.is-inside .hs-tip {
+  opacity: 0;
+}
+.hs-back:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* its stem: from under the number down to the part it names, with a foot (where the foot is, src/page.js says: --stem how
+   long, --lean which way, --fx and --fy the foot itself) */
+.hs-fit.is-model .hs-spot::before,
+.hs-fit.is-model .hs-spot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+  background: var(--pink-ink);
+  opacity: 0.55;
+  transition: opacity 0.25s;
+}
+.hs-fit.is-model .hs-spot::before {
+  top: 50%;
+  width: 1px;
+  height: var(--stem, 0px);
+  margin-left: -0.5px;
+  transform-origin: 50% 0;
+  transform: rotate(var(--lean, 0rad));
+}
+.hs-fit.is-model .hs-spot::after {
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  transform: translate(var(--fx, 0px), var(--fy, 0px));
+}
+.hs-fit.is-model .hs-spot[aria-current='true']::before,
+.hs-fit.is-model .hs-spot[aria-current='true']::after {
+  background: var(--pink-big);
+  opacity: 1;
+}
+/* a part's number on the plan */
+.hs-spot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  --pin: 14px; /* from the middle of the number to where its stem begins */
+}
+.hs-spot span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  border: 1px solid var(--pink-ink);
+  background: #e4e2de;
+  font: 500 11px/1 var(--mono);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 2px 3px 6px rgba(21, 22, 26, 0.22);
+  transition: transform 0.35s var(--ease), background-color 0.25s, color 0.25s;
+}
+.hs-spot span::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid var(--pink-big);
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.3s, transform 0.5s var(--ease);
+}
+.hs-spot[aria-current='true'] span {
+  background: var(--pink-big);
+  border-color: var(--pink-big);
+  color: #fff;
+  transform: scale(1.14);
+}
+.hs-spot[aria-current='true'] span::after {
+  opacity: 0.7;
+  transform: none;
+}
+.hs-spot:focus-visible {
+  outline: none;
+}
+.hs-spot:focus-visible span {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .hs-spot:hover span {
+    transform: scale(1.14);
+  }
+}
+/* beside the plan: what this part of the page is, then the parts of the system. The one being read is at full strength
+   and the others stand back. */
+.hs-side {
+  min-width: 0;
+  padding: 26svh 0 22svh;
+}
+.hs-head .h2 {
+  margin: 14px 0 12px;
+  font-size: clamp(34px, 3.5vw, 60px);
+}
+.hs-head .lede {
+  margin: 0 0 20px;
+  font-size: 15.5px;
+}
+.hs-list {
+  margin: clamp(56px, 13svh, 130px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hs-part {
+  padding: 30px 0 clamp(64px, 14svh, 140px);
+  border-top: 1px solid var(--line);
+  opacity: 0.32;
+  transition: opacity 0.5s var(--ease);
+}
+.hs-part.is-on {
+  opacity: 1;
+}
+.hs-count {
+  margin: 0;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--soft);
+}
+.hs-count b {
+  font-weight: 500;
+  color: var(--pink-ink);
+}
+.hs-part h3 {
+  margin: 14px 0;
+  font: 400 clamp(30px, 2.8vw, 46px) / 1.02 var(--serif);
+  letter-spacing: -0.012em;
+}
+.hs-what {
+  max-width: 29em;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.hs-part h4 {
+  margin: 30px 0 10px;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pink-ink);
+}
+.hs-how,
+.hs-types,
+.hs-why {
+  max-width: 35em;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.hs-make {
+  margin: 12px 0 0;
+  font: 500 10px/1.5 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.hs-types {
+  padding: 0;
+  list-style: none;
+}
+.hs-types li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.hs-types li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.hs-types b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.hs-why {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.hs-why p {
+  margin: 0;
+}
+.hs-for {
+  display: block;
+  margin-bottom: 5px;
+  font: 500 9.5px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+/* Where words go by under the header (the house, and everything after armed response: src/page.js sets .is-read) the
+   header stands on a band of frosted plaster, so that the two are never read through each other. */
+.pv-hdr::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(193, 193, 193, 0.92), rgba(193, 193, 193, 0.84) 58%, rgba(193, 193, 193, 0));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s linear;
+  pointer-events: none;
+}
+.is-read .pv-hdr::before {
+  opacity: 1;
+}
+
+/* ——— 05: armed response ——— */
+.pv-resp .pv-pin {
+  pointer-events: none;
+}
+/* the words and signs that stand on the night take its colours (src/night/scope.js, heat): see night.css */
+.rs-copy--night,
+.rs-names,
+.rs-pip,
+.rs-rail,
+.rs-hud,
+.rs-credit.is-dark {
+  --ink: #f4eef1;
+  --soft: #b9aab4;
+  --pink-ink: #ff6eb0;
+  --pink-big: #f25aa3;
+  --on-pink: #0b0710;
+}
+.rs-copy {
+  position: absolute;
+  left: 9vw;
+  bottom: 12svh;
+  z-index: 2;
+  max-width: min(36vw, 560px);
+  color: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px);
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.9s var(--ease),
+    visibility 0s 0.6s;
+}
+.rs-copy.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.9s var(--ease) 0.1s,
+    transform 1s var(--ease) 0.1s,
+    visibility 0s;
+}
+.rs-copy.is-on a {
+  pointer-events: auto;
+}
+.rs-copy .cta {
+  margin: 26px 0 0;
+}
+.rs-copy .pv-todo {
+  margin-top: 18px;
+}
+.rs-fine {
+  margin: 16px 0 0;
+  font: 500 10px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+/* with no night picture (a browser that will not give the page a second one) the night's words stand on plaster */
+.no-night .rs-copy--night {
+  --ink: #15161a;
+  --soft: #3f3e3c;
+  --pink-ink: #960d52;
+  --pink-big: #be1a6c;
+}
+/* the picture is darkened a little where the words stand on it, and under the header */
+.rs-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 95% at 0% 100%, rgba(6, 4, 10, 0.9) 0%, rgba(6, 4, 10, 0.6) 34%, rgba(6, 4, 10, 0) 60%),
+    linear-gradient(to bottom, rgba(6, 4, 10, 0.72), rgba(6, 4, 10, 0) 15%);
+  opacity: var(--map, 0);
+  transition: opacity 0.5s linear;
+}
+/* the names on the map: every one is a real place, taken from the survey with the streets. On plaster they are in ink. */
+.rs-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.rs-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font: 500 10px/1.5 var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 178, 214, 0.5);
+  opacity: 0;
+  transition: opacity 0.5s linear;
+  will-change: transform;
+}
+.rs-name.is-on {
+  opacity: 1;
+}
+.rs-name.is-town {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: rgba(255, 205, 228, 0.72);
+}
+.rs-name.is-key {
+  color: #fff;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 12px rgba(6, 4, 10, 0.9);
+}
+.rs-name.is-key small {
+  display: block;
+  font: inherit;
+  color: var(--pink-ink);
+}
+.rs-name.is-left {
+  text-align: right;
+}
+.rs-names.is-day {
+  --pink-ink: #960d52;
+}
+.rs-names.is-day .rs-name {
+  color: rgba(21, 22, 26, 0.5);
+}
+.rs-names.is-day .rs-name.is-town {
+  color: rgba(21, 22, 26, 0.62);
+}
+.rs-names.is-day .rs-name.is-key {
+  color: #15161a;
+  text-shadow: 0 0 10px rgba(205, 205, 205, 0.9);
+}
+/* the response vehicle's picture: the night camera draws it, this is its frame (four corners and a name) */
+.rs-pip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  margin: 0;
+  transform: translate(var(--x, 0), var(--y, 0));
+  opacity: 0;
+  transition: opacity 0.6s linear;
+  background:
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 0 / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 0 / 1px 14px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 0 / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 0 / 1px 14px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 100% / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 100% / 1px 14px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 100% / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 100% / 1px 14px no-repeat;
+}
+.rs-pip.is-on {
+  opacity: 1;
+}
+.rs-pip figcaption,
+.rs-rail,
+.rs-hud,
+.rs-credit {
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.rs-pip figcaption {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 9px);
+  color: var(--pink-ink);
+}
+/* where the story has got to: three steps down the right-hand edge */
+.rs-rail {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateY(-50%);
+  font-size: 9.5px;
+  color: rgba(255, 190, 222, 0.42);
+  text-align: right;
+  opacity: var(--map, 0);
+  transition: opacity 0.5s linear;
+}
+.rs-rail li {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  transition: color 0.4s linear;
+}
+.rs-rail li::after {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.4s var(--ease);
+}
+.rs-rail li.is-on {
+  color: #fff;
+}
+.rs-rail li.is-on::after {
+  width: 30px;
+  background: var(--pink-ink);
+}
+/* the night camera's own readings along the foot of the screen: the time in Newcastle, the scale of the map, north */
+.rs-hud {
+  position: absolute;
+  right: var(--gut);
+  bottom: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  color: var(--soft);
+  opacity: var(--map, 0);
+  transition: opacity 0.5s linear;
+}
+.rs-hud p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.rs-hud b {
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rs-scale i {
+  width: var(--bar-w, 60px);
+  height: 5px;
+  border: 1px solid var(--soft);
+  border-top: 0;
+}
+.rs-north i {
+  width: 1px;
+  height: 13px;
+  background: var(--pink-ink);
+  transform: rotate(var(--turn, 0deg));
+  transform-origin: 50% 100%;
+}
+.rs-credit {
+  position: absolute;
+  left: 9vw;
+  bottom: 26px;
+  z-index: 3;
+  margin: 0;
+  color: var(--soft);
+  opacity: 0;
+  transition: opacity 0.5s linear, color 0.4s linear;
+}
+.rs-credit.is-on {
+  opacity: 1;
+}
+.rs-credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
+
+/* ——— 06 to 09: the company, the owner, the team, the quote ——— */
+.pv-flow {
+  position: relative;
+  padding: clamp(110px, 21svh, 230px) max(var(--gut), 64px) clamp(80px, 13svh, 150px) 9vw;
+}
+.pv-flow .h2 {
+  margin: 18px 0 0;
+  max-width: 17em;
+  font-size: clamp(36px, 4vw, 66px);
+}
+.pv-flow .lede {
+  margin: 20px 0 0;
+}
+/* what comes into view rises a little as it does */
+.pv-rise {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.9s var(--ease), transform 1s var(--ease);
+}
+.pv-rise.is-in {
+  opacity: 1;
+  transform: none;
+}
+/* a frame that waits for a photograph: the wall carves the moulding round it (src/preview.js, frames) */
+.pv-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.pv-frame figcaption {
+  padding: 0 14px;
+  font: 500 9.5px/1.8 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: rgba(21, 22, 26, 0.56);
+}
+.pv-frame figcaption b {
+  display: block;
+  font-weight: 500;
+  color: var(--ink);
+}
+.ab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(32px, 6vw, 110px);
+  align-items: start;
+  margin-top: clamp(30px, 6svh, 64px);
+}
+.ab-text .lede {
+  margin-top: 0;
+}
+.ab-text .pv-todo {
+  margin-top: 30px;
+}
+.ab-story {
+  max-width: 21em;
+  margin: 12px 0 0;
+  font: 400 clamp(22px, 2vw, 30px) / 1.24 var(--serif);
+  color: var(--soft);
+}
+.ab-facts {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.ab-facts div {
+  display: grid;
+  grid-template-columns: 12em minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ab-facts dt,
+.cl-where b {
+  font: 500 10.5px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.ab-facts dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.ab-facts dd.is-todo {
+  justify-self: start;
+  padding: 4px 7px 3px;
+  border: 1px dashed currentColor;
+  font: 500 9.5px/1.35 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pink-ink);
+}
+.ab-photo {
+  aspect-ratio: 21 / 8;
+  margin-top: clamp(56px, 10svh, 110px);
+}
+.pv-owner {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.6fr) minmax(0, 1fr);
+  gap: clamp(40px, 8vw, 150px);
+  align-items: center;
+}
+.ow-photo {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 4 / 5;
+}
+.ow-quote {
+  max-width: 17em;
+  margin: 26px 0 0;
+  font: 400 clamp(28px, 3.1vw, 50px) / 1.12 var(--serif);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  color: var(--soft);
+}
+.ow-name {
+  display: grid;
+  gap: 7px;
+  margin: 30px 0 20px;
+}
+.ow-name b {
+  font: 600 15px/1.2 var(--sans);
+}
+.ow-name i {
+  font: 500 10.5px/1.3 var(--mono);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.tm-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(22px, 2.8vw, 48px);
+  margin: clamp(40px, 8svh, 84px) 0 34px;
+  padding: 0;
+  list-style: none;
+}
+.tm-grid .pv-frame {
+  aspect-ratio: 4 / 5;
+}
+.tm-grid h3 {
+  margin: 24px 0 8px;
+  font: 400 clamp(23px, 1.9vw, 30px) / 1.05 var(--serif);
+  letter-spacing: -0.01em;
+}
+.tm-grid p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.pv-close {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: clamp(32px, 6vw, 110px);
+  align-items: end;
+  min-height: 100svh;
+  padding-bottom: 110px;
+}
+.pv-close .h1 {
+  margin: 18px 0;
+}
+.pv-close .lede {
+  margin: 0 0 30px;
+}
+.cl-where {
+  font-style: normal;
+  border-top: 1px solid var(--line);
+}
+.cl-where p {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  margin: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.cl-where a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.cl-foot {
+  position: absolute;
+  left: 9vw;
+  right: max(var(--gut), 64px);
+  bottom: 30px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  font: 500 10px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+@media (max-width: 899px) {
+  /* the house on a phone: what it is, then the plan, which is held under the header while the parts go by beneath it.
+     The wall draws the plan behind the page, so the parts are cut off at its foot (--cut: src/page.js) and do not run
+     over it. */
+  .pv-house {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 22px;
+  }
+  .hs-side {
+    display: contents;
+  }
+  .hs-head {
+    order: 1;
+    padding-top: 104px;
+  }
+  .hs-head .h2 {
+    margin: 10px 0;
+    font-size: clamp(31px, 8.6vw, 42px);
+  }
+  .hs-head .lede {
+    margin-bottom: 14px;
+  }
+  .hs-plan {
+    order: 2;
+    top: 74px;
+    height: min(35svh, 82vw);
+    margin: 20px -22px 0;
+    padding: 30px 22px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hs-note {
+    left: 0;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+  .hs-room {
+    display: none;
+  }
+  .hs-list {
+    order: 3;
+    margin: 0;
+    padding-bottom: 14svh;
+    clip-path: inset(var(--cut, 0px) 0 0 0);
+  }
+  /* (the plan is small on a phone, so its numbers are too) */
+  .hs-spot {
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+    --pin: 11px;
+  }
+  .hs-spot span {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+  }
+  .hs-spot span::after {
+    inset: -5px;
+  }
+  .hs-part {
+    padding: 22px 0 36px;
+  }
+  .hs-part:first-child {
+    border-top: 0;
+  }
+  .hs-part h3 {
+    margin: 10px 0;
+    font-size: 28px;
+  }
+  .hs-what {
+    font-size: 16px;
+  }
+  .hs-part h4 {
+    margin-top: 24px;
+  }
+  .hs-why {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .pv-hdr::before {
+    inset: 0 0 -8px;
+  }
+  /* armed response on a phone: the words stand at the foot of the screen (on black, at night), the picture has the rest */
+  .rs-rail,
+  .rs-wide {
+    display: none;
+  }
+  .rs-veil {
+    background:
+      linear-gradient(to top, rgba(6, 4, 10, 0.97) 0, rgba(6, 4, 10, 0.95) var(--veil-top, 36%), rgba(6, 4, 10, 0) calc(var(--veil-top, 36%) + 52px)),
+      linear-gradient(to bottom, rgba(6, 4, 10, 0.72), rgba(6, 4, 10, 0) 13%);
+  }
+  .rs-copy {
+    left: 22px;
+    right: 22px;
+    bottom: 64px;
+    max-width: none;
+  }
+  .rs-copy .cta {
+    margin-top: 16px;
+  }
+  .rs-copy .pv-todo {
+    margin-top: 12px;
+  }
+  .rs-fine {
+    margin-top: 10px;
+    font-size: 9px;
+  }
+  .rs-credit {
+    left: 22px;
+    bottom: 22px;
+    font-size: 9px;
+  }
+  .rs-hud {
+    right: 22px;
+    bottom: 22px;
+    gap: 14px;
+    font-size: 9px;
+  }
+  /* the foot of a phone's screen has room for the credit and the scale: the time goes under the header */
+  .rs-clock {
+    position: absolute;
+    right: 0;
+    bottom: calc(100svh - 132px);
+    white-space: nowrap;
+  }
+  .rs-pip figcaption {
+    font-size: 9px;
+  }
+  .pv-flow {
+    padding: 104px 22px 76px;
+  }
+  .pv-flow .h2 {
+    font-size: clamp(31px, 8.6vw, 42px);
+  }
+  .ab-grid,
+  .pv-owner,
+  .pv-close {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .ab-facts div {
+    grid-template-columns: 9.2em minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ab-facts dd,
+  .cl-where p {
+    font-size: 15px;
+  }
+  .ab-photo {
+    aspect-ratio: 16 / 9;
+    margin-top: 48px;
+  }
+  .ow-photo {
+    max-width: 230px;
+  }
+  .ow-quote {
+    margin-top: 18px;
+    font-size: clamp(25px, 7vw, 32px);
+  }
+  .tm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px 22px;
+    margin-top: 40px;
+  }
+  .tm-grid h3 {
+    margin-top: 16px;
+    font-size: 21px;
+  }
+  .tm-grid p {
+    font-size: 14px;
+  }
+  .pv-close {
+    align-content: end;
+    padding-bottom: 96px;
+  }
+  .cl-foot {
+    left: 22px;
+    right: 22px;
+    bottom: 22px;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 9px;
+  }
+}
+/* with no wall to draw them (no WebGL2), the frames are plain boxes and the two held parts are ordinary pages */
+.no-wall .hs-part {
+  opacity: 1;
+}
+.no-wall .pv-frame {
+  border: 1px solid var(--line);
+}
+.no-wall .pv-stage {
+  height: auto;
+}
+.no-wall .pv-pin {
+  position: static;
+  height: auto;
+}
+.no-wall .rs-copy {
+  position: static;
+  max-width: 640px;
+  margin: 0 0 40px;
+  padding: 0 var(--gut);
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.no-wall .rs-copy--night {
+  --ink: #15161a;
+  --soft: #3f3e3c;
+  --pink-ink: #960d52;
+  --pink-big: #be1a6c;
+}
+.no-wall .hs-plan,
+.no-wall .rs-pip,
+.no-wall .rs-hud,
+.no-wall .rs-rail,
+.no-wall .rs-veil {
+  display: none;
+}
+
+/* --- The page as the site's home page: the way round the site (the header's links and the footer), and the ways from a
+   part of the page to the service it belongs to. --- */
+.pv-nav {
+  display: flex;
+  gap: clamp(14px, 2vw, 30px);
+  margin-left: clamp(4px, 2.4vw, 40px);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+  transition: color 0.4s linear;
+}
+.pv-nav a {
+  padding: 14px 0;
+  transition: color 0.2s;
+}
+.pv-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 30px);
+}
+.pv-end .pv-tel {
+  margin-left: 0;
+}
+.pv-quote {
+  padding: 14px 0;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--pink-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: color 0.2s;
+}
+/* the small label over a part of the page, where it is the way to a service's own page */
+.kicker a {
+  padding: 13px 0;
+  margin: -13px 0;
+  pointer-events: auto;
+  transition: color 0.2s;
+}
+.kicker a b {
+  font-weight: inherit;
+}
+/* the same way again, spelt out under the words (there is no room for it under them on a phone) */
+.pv-more {
+  margin: 22px 0 0;
+}
+.pv-more a {
+  pointer-events: auto;
+}
+.ab-areas a,
+.cl-where a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .pv-nav a:hover,
+  .pv-quote:hover,
+  .kicker a:hover {
+    color: var(--ink);
+  }
+}
+.pv-foot {
+  position: relative;
+  padding: clamp(40px, 7svh, 72px) max(var(--gut), 64px) 26px 9vw;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.pf-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1.2fr 1fr;
+  gap: 28px 5vw;
+}
+.pf-name {
+  margin: 0 0 10px;
+  font: 400 26px/1.1 var(--serif);
+}
+.pf-line {
+  margin: 0;
+  line-height: 1.7;
+  color: var(--soft);
+}
+.pf-h {
+  margin: 0 0 8px;
+  font: 500 10.5px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.pv-foot ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pv-foot ul a {
+  display: inline-block;
+  padding: 4px 0;
+}
+@media (hover: hover) {
+  .pv-foot ul a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+.pf-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 34px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font: 500 10px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.pf-bar a {
+  padding: 8px 0;
+  margin: -8px 0;
+  color: var(--ink);
+}
+@media (max-width: 1179px) {
+  .pv-quote {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .pv-nav,
+  .pv-more {
+    display: none;
+  }
+  .pv-foot {
+    padding: 40px 22px 24px;
+  }
+  .pf-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+}

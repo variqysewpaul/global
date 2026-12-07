@@ -1,0 +1,444 @@
+/* "One night in Newcastle" (night.html): a black page, with everything on it drawn in the brand's pink the way a night
+   camera would see it. The canvas is the whole picture; the page over it is the words, and the few readings an instrument
+   would show (the time, the scale of the map, north). */
+/* The colours for words are taken from the picture's own scale of warmth (src/night/scope.js, heat): the black it starts
+   from, a soft grey-pink, and two pinks. On that black: soft 9 to 1, small pink 7 to 1, large pink 6.6 to 1. */
+.nt {
+  --paper: #06040a;
+  --ink: #f4eef1;
+  --soft: #b9aab4;
+  --line: rgba(255, 190, 222, 0.2);
+  --pink: #e4348a;
+  --pink-ink: #ff6eb0;
+  --pink-big: #f25aa3;
+  --on-pink: #0b0710;
+  background: var(--paper);
+  color: var(--ink);
+}
+html:has(.nt) {
+  background: #06040a;
+  scrollbar-color: #4a2039 #06040a;
+  scroll-behavior: auto;
+}
+.nt .display em,
+.nt .h1 em {
+  color: var(--pink-big);
+}
+#scope {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* the picture is darkened a little where the words stand on it, and under the header */
+.nt-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 95% at 0% 100%, rgba(6, 4, 10, 0.9) 0%, rgba(6, 4, 10, 0.6) 34%, rgba(6, 4, 10, 0) 60%),
+    linear-gradient(to bottom, rgba(6, 4, 10, 0.72), rgba(6, 4, 10, 0) 15%);
+  opacity: var(--veil, 0);
+}
+
+.nt-hdr,
+.nt main,
+.nt-rail,
+.nt-hud {
+  transition: opacity 0.9s linear;
+}
+.nt-hdr {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 72px;
+  padding: 0 var(--gut) 0 20px;
+}
+.nt-hdr .brand {
+  flex: none;
+}
+.nt-tag,
+.nt-tel,
+.nt-hint,
+.nt-hud,
+.nt-rail,
+.nt-credit,
+.nt-pip figcaption {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.nt-tag {
+  color: var(--soft);
+}
+.nt-tag a {
+  padding: 12px 2px;
+}
+.nt-tag a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (hover: hover) {
+  .nt-tag a:not([aria-current]):hover {
+    color: var(--ink);
+  }
+}
+.nt-tel {
+  margin-left: auto;
+  padding: 14px 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* the three parts of the story. Each is only a length of page to scroll through: its words are fixed to the screen, and
+   come and go as the story reaches them (src/night.js). */
+.nt-act {
+  position: relative;
+  pointer-events: none;
+}
+.nt-act[data-act='0'] {
+  height: 220svh;
+}
+.nt-act[data-act='1'] {
+  height: 200svh;
+}
+.nt-act[data-act='2'] {
+  height: 300svh;
+}
+.nt-copy {
+  position: fixed;
+  left: 9vw;
+  bottom: 12svh;
+  z-index: 2;
+  max-width: min(36vw, 560px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(18px);
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.9s var(--ease),
+    visibility 0s 0.7s;
+}
+.nt-copy.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.9s var(--ease) 0.1s,
+    transform 1s var(--ease) 0.1s,
+    visibility 0s;
+}
+.nt-copy.is-on a {
+  pointer-events: auto;
+}
+.nt .display,
+.nt .h1 {
+  margin: 18px 0;
+  font-size: clamp(40px, 4.4vw, 76px);
+}
+.nt-copy .cta {
+  margin: 26px 0 0;
+}
+@media (hover: hover) {
+  .nt .btn--pink:hover {
+    background: #fff;
+    color: var(--on-pink);
+  }
+}
+
+/* the names on the map: every one is a real place, taken from the survey with the streets */
+.nt-names {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nt-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font: 500 10px/1.5 var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 178, 214, 0.5);
+  opacity: 0;
+  transition: opacity 0.5s linear;
+  will-change: transform;
+}
+.nt-name.is-on {
+  opacity: 1;
+}
+.nt-name.is-town {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: rgba(255, 205, 228, 0.72);
+}
+/* the three places the story happens at: brighter, with a second line under the first */
+.nt-name.is-key {
+  color: #fff;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 12px rgba(6, 4, 10, 0.9);
+}
+.nt-name.is-key small {
+  display: block;
+  font: inherit;
+  color: var(--pink-ink);
+}
+/* a name set to the left of its place ends at it */
+.nt-name.is-left {
+  text-align: right;
+}
+
+/* the response vehicle's picture: the canvas draws it, this is its frame (four corners and a name) */
+.nt-pip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  margin: 0;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s linear;
+  background:
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 0 / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 0 / 1px 14px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 0 / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 0 / 1px 14px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 100% / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 0 100% / 1px 14px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 100% / 14px 1px no-repeat,
+    linear-gradient(var(--pink-ink), var(--pink-ink)) 100% 100% / 1px 14px no-repeat;
+}
+.nt-pip.is-on {
+  opacity: 1;
+}
+.nt-pip figcaption {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 9px);
+  font-size: 10px;
+  color: var(--pink-ink);
+}
+
+/* where the story has got to: three steps down the right-hand edge */
+.nt-rail {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateY(-50%);
+  font-size: 9.5px;
+  color: rgba(255, 190, 222, 0.42);
+  text-align: right;
+}
+.nt-rail li {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  transition: color 0.4s linear;
+}
+.nt-rail li::after {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+  transition: width 0.4s var(--ease);
+}
+.nt-rail li.is-on {
+  color: #fff;
+}
+.nt-rail li.is-on::after {
+  width: 30px;
+  background: var(--pink-ink);
+}
+
+/* the readings along the foot of the screen */
+.nt-hud {
+  position: fixed;
+  right: var(--gut);
+  bottom: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 10px;
+  color: var(--soft);
+  pointer-events: none;
+}
+.nt-hud p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.nt-hud b {
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.nt-scale,
+.nt-north {
+  opacity: var(--map, 0);
+  transition: opacity 0.4s linear;
+}
+.nt-scale i {
+  width: var(--bar-w, 60px);
+  height: 5px;
+  border: 1px solid var(--soft);
+  border-top: 0;
+}
+.nt-north i {
+  width: 1px;
+  height: 13px;
+  background: var(--pink-ink);
+  transform: rotate(var(--turn, 0deg));
+  transform-origin: 50% 100%;
+}
+.nt-hint,
+.nt-credit {
+  position: fixed;
+  left: 9vw;
+  bottom: 26px;
+  z-index: 3;
+  margin: 0;
+  font-size: 10px;
+  color: var(--soft);
+  transition: opacity 0.5s linear;
+}
+.nt-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.nt-hint i {
+  width: 40px;
+  height: 1px;
+  background: var(--pink-ink);
+}
+.nt-hint:not(.is-on),
+.nt-credit:not(.is-on) {
+  opacity: 0;
+}
+.nt-credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  pointer-events: auto;
+}
+.nt-dot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (max-width: 899px) {
+  .nt-tag,
+  .nt-rail {
+    display: none;
+  }
+  .nt-hdr {
+    gap: 10px;
+    padding: 0 18px 0 16px;
+  }
+  /* the words stand at the foot of the screen, on black, and the picture has the rest. The black reaches just past the
+     top of the words that are showing (src/night.js sets --veil-top), and is gone 52 pixels above that. */
+  .nt-veil {
+    background:
+      linear-gradient(to top, rgba(6, 4, 10, 0.97) 0, rgba(6, 4, 10, 0.95) var(--veil-top, 36%), rgba(6, 4, 10, 0) calc(var(--veil-top, 36%) + 52px)),
+      linear-gradient(to bottom, rgba(6, 4, 10, 0.72), rgba(6, 4, 10, 0) 13%);
+  }
+  .nt-copy {
+    left: 22px;
+    right: 22px;
+    bottom: 64px;
+    max-width: none;
+  }
+  .nt .display,
+  .nt .h1 {
+    margin: 12px 0;
+    font-size: clamp(32px, 9vw, 44px);
+  }
+  .nt .lede {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .nt-copy .cta {
+    margin-top: 16px;
+  }
+  .nt-hint,
+  .nt-credit {
+    left: 22px;
+    bottom: 22px;
+    font-size: 9px;
+  }
+  .nt-hud {
+    right: 22px;
+    bottom: 22px;
+    gap: 14px;
+    font-size: 9px;
+  }
+  /* the foot of a phone's screen has room for the hint or the credit, and the scale: the time goes under the header */
+  .nt-clock {
+    position: fixed;
+    left: 16px;
+    top: 70px;
+  }
+  .nt-wide {
+    display: none;
+  }
+  .nt-pip figcaption {
+    font-size: 9px;
+  }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .nt .display,
+  .nt .h1 {
+    margin: 9px 0;
+    font-size: clamp(28px, 8vw, 36px);
+  }
+  .nt .lede {
+    font-size: 14px;
+  }
+}
+/* with no picture to draw (no WebGL2), the words are simply a page */
+.no-scope .nt-act {
+  height: auto;
+  padding: 120px var(--gut) 40px;
+  pointer-events: auto;
+}
+.no-scope .nt-copy {
+  position: static;
+  max-width: 640px;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.no-scope .nt-pip,
+.no-scope .nt-hud,
+.no-scope .nt-rail,
+.no-scope .nt-hint {
+  display: none;
+}

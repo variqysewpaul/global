@@ -1,0 +1,1193 @@
+/* The home page. Two layouts from one markup:
+   1. the plain page (no class on <html>): an ordinary document, every drawing a still picture. Used with reduced motion,
+      Save-Data, no WebGL2 or no JavaScript.
+   2. the sheet (<html class="is-board">): every section is a fixed, viewport-sized "station" that src/board/board.js moves as the
+      scroll carries a camera across one large board; the drawings are drawn live on the canvas behind.
+   A drawing's place on the sheet is simply where its empty <figure class="plate"> sits in the layout: the script measures it. */
+
+/* ================================================================== chrome: header, menu, frame, rail */
+.hdr {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 30;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 var(--gut) 0 19px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.45s, color 0.45s, border-color 0.45s;
+}
+.hdr__sheet {
+  display: none;
+  margin-left: clamp(16px, 4vw, 64px);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.hdr__sheet span {
+  color: var(--pink-ink);
+}
+.hdr__sheet i {
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  font-style: normal;
+  color: var(--ink);
+}
+.hdr__end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 24px);
+}
+.hdr__tel {
+  padding: 12px 0;
+  font: 500 13px/1 var(--mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.hdr__quote {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.menu-btn {
+  display: none;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.menu-btn span::after {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 7px;
+  margin-left: 10px;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+}
+.menu {
+  position: fixed;
+  inset: var(--bar) 0 0 0;
+  z-index: 29;
+  display: grid;
+  align-content: space-between;
+  gap: 24px;
+  padding: 28px var(--gut) max(28px, env(safe-area-inset-bottom));
+  background: var(--paper);
+  overflow-y: auto;
+}
+.menu[hidden] {
+  display: none;
+}
+.menu ol {
+  display: grid;
+}
+.menu ol a {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font: 400 clamp(28px, 7vw, 40px) / 1.1 var(--serif);
+}
+.menu ol span {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--pink-ink);
+}
+.menu p {
+  display: grid;
+  gap: 4px;
+  font: 500 13px/1.6 var(--mono);
+}
+.menu p a {
+  padding: 8px 0;
+}
+
+.frame,
+.rail,
+#sheet,
+.cue,
+.count {
+  display: none;
+}
+.is-board .frame {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+.mark {
+  position: absolute;
+  top: calc(var(--bar) - 6px);
+  width: 13px;
+  height: 13px;
+  background: var(--ink);
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%);
+  transition: background-color 0.45s;
+}
+.mark--a {
+  left: calc(var(--bar) - 6px);
+}
+.mark--b {
+  right: calc(var(--gut) - 7px);
+}
+.frame__side {
+  position: absolute;
+  left: var(--bar);
+  top: var(--bar);
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+  transition: background-color 0.45s;
+}
+/* the scale on the right edge: a tick every twentieth of the sheet, and a pink mark where you are */
+.frame__scale {
+  position: absolute;
+  right: calc(var(--gut) - 1px);
+  top: calc(var(--bar) + 56px);
+  bottom: 56px;
+  width: 9px;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 5%);
+  border-right: 1px solid var(--line);
+}
+.frame__scale i {
+  position: absolute;
+  right: -1px;
+  top: calc(var(--p, 0) * 100%);
+  width: 22px;
+  height: 1px;
+  background: var(--pink);
+}
+.frame__scale span {
+  position: absolute;
+  right: 28px;
+  top: calc(var(--p, 0) * 100% - 5px);
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--soft);
+}
+.frame__scale span::after {
+  content: '%';
+}
+
+.is-board #sheet {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ================================================================== the plain page */
+main {
+  padding-top: var(--bar);
+}
+.st {
+  position: relative;
+  padding: clamp(56px, 9vw, 120px) var(--gut);
+  border-bottom: 1px solid var(--line);
+}
+.st > *,
+.st__pin > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.st .kicker {
+  margin-bottom: 20px;
+}
+.st .lead,
+.st .lede {
+  margin-top: 20px;
+}
+.st .cta {
+  margin-top: 28px;
+}
+.st .plate {
+  margin-bottom: 32px;
+}
+.statement {
+  font: 400 clamp(28px, 4.2vw, 60px) / 1.1 var(--serif);
+  letter-spacing: -0.012em;
+  max-width: 21em;
+  text-wrap: pretty;
+}
+.statement em {
+  color: var(--pink-ink);
+}
+.run {
+  display: grid;
+  gap: 56px 40px;
+  margin-top: 48px;
+}
+.svc .plate {
+  max-width: 520px;
+}
+.svc__n,
+.note > span,
+.row > span {
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--soft);
+}
+.svc__n b,
+.note > span,
+.row > span {
+  color: var(--pink-ink);
+  font-weight: 500;
+}
+.svc__t,
+.note h3,
+.row h3 {
+  margin-top: 10px;
+  font: 400 clamp(24px, 2.2vw, 34px) / 1.08 var(--serif);
+  letter-spacing: -0.01em;
+}
+.svc__line {
+  margin-top: 6px;
+  font: 400 19px/1.25 var(--serif);
+  color: var(--soft);
+}
+.svc__line em {
+  color: var(--pink-ink);
+}
+.svc__p,
+.note p,
+.row p {
+  margin-top: 10px;
+  max-width: 30em;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+.svc__pts {
+  margin-top: 12px;
+  display: grid;
+  gap: 5px;
+  font: 400 11px/1.4 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.svc__pts li {
+  padding-left: 18px;
+  background: linear-gradient(var(--pink), var(--pink)) 0 0.65em / 9px 1px no-repeat;
+}
+.svc__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 12px;
+}
+.notes {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+.note {
+  padding: 20px 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--pink);
+}
+.st__head {
+  display: grid;
+  gap: 8px 6vw;
+}
+.rows {
+  display: grid;
+  gap: 40px 3vw;
+  margin-top: 48px;
+}
+.row .plate {
+  max-width: 340px;
+  margin-bottom: 16px;
+}
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 22px;
+  margin-top: 24px;
+}
+.areas span,
+.details span,
+.foot p {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.phone {
+  display: inline-block;
+  margin-top: 16px;
+  font: 400 clamp(52px, 9vw, 150px) / 0.95 var(--serif);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.details {
+  display: grid;
+  gap: 2px;
+  margin-top: 24px;
+  max-width: 34em;
+}
+.details li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.details a,
+.details b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.foot {
+  display: grid;
+  gap: 28px 6vw;
+  margin-top: 56px;
+}
+.foot ul {
+  margin-top: 10px;
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+.foot ul a {
+  display: inline-block;
+  padding: 5px 0;
+}
+.foot__bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.foot__bar a {
+  color: var(--ink);
+}
+/* the night section on the plain page: a dark band, the street drawing turned to white */
+html:not(.is-board) .st--response {
+  --paper: #0e1016;
+  --ink: #ece9e1;
+  --soft: #a9acb8;
+  --line: rgba(236, 233, 225, 0.2);
+  --pink-ink: #ff5fa8;
+  --on-pink: #0e1016;
+  background: var(--paper);
+  color: var(--ink);
+}
+html:not(.is-board) .plate--patrol {
+  display: none;
+}
+html:not(.is-board) .plate--globe {
+  max-width: 420px;
+}
+@media (min-width: 900px) {
+  html:not(.is-board) .st--hero,
+  html:not(.is-board) .st--about {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5vw;
+    align-items: center;
+  }
+  html:not(.is-board) .st--hero > *,
+  html:not(.is-board) .st--about > * {
+    margin: 0;
+  }
+  html:not(.is-board) .st--hero .st__copy,
+  html:not(.is-board) .st--about .st__copy {
+    order: -1;
+  }
+  .run {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .notes,
+  .rows {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .st__head {
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+  }
+  .foot {
+    grid-template-columns: 2fr 1fr;
+  }
+  .foot ul {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 3vw;
+  }
+  .foot nav + nav ul {
+    grid-template-columns: 1fr;
+  }
+  .foot__bar {
+    grid-column: 1 / -1;
+  }
+  html:not(.is-board) .plate--plan {
+    max-width: 900px;
+  }
+}
+@media (max-width: 899px) {
+  :root {
+    --bar: 60px;
+  }
+  .hdr {
+    padding-left: 14px;
+    gap: 10px;
+  }
+  .hdr__quote {
+    display: none;
+  }
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+  }
+  .brand__mark {
+    width: 28px;
+    height: 37px;
+  }
+  .brand__word b {
+    font-size: 13px;
+  }
+  .brand__word i {
+    font-size: 8px;
+  }
+}
+@media (max-width: 400px) {
+  .brand__word i {
+    display: none;
+  }
+}
+
+/* ================================================================== the sheet */
+.is-board body {
+  overflow-x: clip;
+}
+.is-board main {
+  padding: 0;
+}
+.is-board #run {
+  height: calc(var(--len, 17) * 100svh);
+}
+.is-board .st {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: 100vw;
+  height: 100svh;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+  transform: translate(-1500vw, 0);
+}
+.is-board .st--hero {
+  transform: none;
+}
+.is-board .st.is-near {
+  will-change: transform;
+}
+.is-board .st > *,
+.is-board .st__pin > * {
+  max-width: none;
+  margin: 0;
+  pointer-events: auto;
+}
+.is-board .st .plate {
+  margin: 0;
+  pointer-events: none;
+}
+.is-board .still {
+  display: none;
+}
+.is-measuring .st,
+.is-measuring [data-pin] {
+  transform: none !important;
+}
+.is-board .hdr__sheet {
+  display: block;
+}
+/* the heading that stays put while its section travels: a title block, opaque, laid over the drawing */
+.is-board .st__pin {
+  position: absolute;
+  z-index: 3;
+  padding: 26px 28px 28px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  transition: background-color 0.45s, border-color 0.45s;
+}
+.is-board .st__pin::before,
+.is-board .st__pin::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border: solid var(--ink);
+}
+.is-board .st__pin::before {
+  left: -1px;
+  top: -1px;
+  border-width: 1px 0 0 1px;
+}
+.is-board .st__pin::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 1px 1px 0;
+}
+.is-board .st .kicker {
+  margin-bottom: 18px;
+}
+.is-board .st .lead {
+  margin-top: 16px;
+  font-size: 15.5px;
+}
+
+/* ---- words that rise out of a mask, and things that fade up, when a station arrives ---- */
+.w {
+  display: inline-block;
+  vertical-align: top;
+}
+.is-board .w {
+  overflow: hidden;
+  padding: 0.04em 0.07em 0.16em 0;
+  margin: -0.04em -0.07em -0.16em 0;
+}
+.is-board .w > span {
+  display: inline-block;
+  transform: translateY(112%);
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.75, 0);
+}
+.is-board .is-in .w > span {
+  transform: none;
+  transition: transform 1s var(--ease) calc(var(--w, 0) * 55ms + 0.1s);
+}
+.is-board .fade {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.3s, transform 0.3s;
+}
+.is-board .is-in .fade {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.8s var(--ease) calc(0.45s + var(--i, 0) * 90ms), transform 0.9s var(--ease) calc(0.45s + var(--i, 0) * 90ms);
+}
+.is-board .kicker {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.is-board .is-in .kicker {
+  opacity: 1;
+  transition: opacity 0.5s 0.05s;
+}
+/* (the first screen does not wait for the script) */
+.is-board .st--hero:not(.is-armed) .w > span {
+  animation: rise 1s var(--ease) calc(var(--w, 0) * 60ms + 0.2s) both;
+}
+.is-board .st--hero:not(.is-armed) .fade,
+.is-board .st--hero:not(.is-armed) .kicker {
+  animation: fade 0.9s var(--ease) 0.7s both;
+}
+@keyframes rise {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.typed::after {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.9em;
+  margin-left: 2px;
+  vertical-align: -0.08em;
+  background: var(--pink);
+  opacity: 0;
+}
+.typed.is-typing::after {
+  opacity: 1;
+}
+/* the statement: its words are inked in as the sheet passes */
+.is-board .iw {
+  color: color-mix(in srgb, var(--ink) 16%, transparent);
+  transition: color 0.5s;
+}
+.is-board .iw.on {
+  color: var(--ink);
+}
+.is-board em .iw.on {
+  color: var(--pink-ink);
+}
+
+/* ---- hero: the headline in one line across the top, the elevation the full width beneath it ---- */
+.is-board .st--hero .st__copy {
+  position: absolute;
+  left: 9vw;
+  right: 7vw;
+  top: calc(var(--bar) + 5.5svh);
+  display: grid;
+  grid-template-columns: minmax(0, 31em) auto 1fr;
+  column-gap: 3.5vw;
+  align-items: center;
+}
+.is-board .st--hero .kicker,
+.is-board .st--hero .display {
+  grid-column: 1 / -1;
+}
+.is-board .display {
+  font-size: clamp(40px, 5.15vw, 96px);
+  text-wrap: wrap;
+}
+.is-board .st--hero .lede {
+  margin-top: 2.6svh;
+  font-size: clamp(15px, 1.12vw, 18px);
+}
+.is-board .st--hero .cta {
+  margin-top: 2.6svh;
+}
+.is-board .plate--hero {
+  position: absolute;
+  right: -1.5vw;
+  top: 29svh;
+  width: min(88vw, 139svh);
+}
+.is-board .cue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: absolute;
+  right: calc(var(--gut) + 44px);
+  bottom: 26px;
+  font: 500 10px/1 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.cue i {
+  width: 44px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  animation: cue 2.4s var(--ease) infinite;
+}
+@keyframes cue {
+  0% {
+    transform: scaleX(0);
+  }
+  60%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* ---- statement ---- */
+.is-board .st--intro {
+  display: grid;
+  align-content: center;
+  padding: var(--bar) 12vw 0 17vw;
+}
+.is-board .statement {
+  font-size: clamp(30px, 4.3vw, 76px);
+  line-height: 1.04;
+}
+
+/* ---- services: the run of plates passes under the title block ---- */
+.is-board .st--services .st__pin {
+  left: 9vw;
+  top: 20svh;
+  width: 26vw;
+}
+.is-board .count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 26px;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.1em;
+  color: var(--soft);
+}
+.count b {
+  color: var(--pink-ink);
+  font-weight: 500;
+}
+.count i {
+  position: relative;
+  flex: 1;
+  max-width: 150px;
+  height: 1px;
+  background: var(--line);
+}
+.count u {
+  position: absolute;
+  inset: 0;
+  background: var(--pink);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+}
+.is-board .run {
+  position: absolute;
+  left: 41vw;
+  top: calc(var(--bar) + 4svh);
+  display: flex;
+  gap: 0;
+  margin: 0;
+}
+.is-board .svc {
+  flex: none;
+  width: 47vw;
+}
+.is-board .svc .plate {
+  width: min(40vw, 58svh);
+  max-width: none;
+}
+.is-board .svc__body {
+  margin-top: 14px;
+  width: min(36vw, 31em);
+  transition: opacity 0.5s;
+}
+.is-board .svc:not(.is-on) .svc__body {
+  opacity: 0.42;
+}
+
+/* ---- approach: the plan is far larger than the screen, and the camera crosses it corner to corner ---- */
+.is-board .st--approach .st__pin {
+  left: 9vw;
+  top: 19svh;
+  width: 28vw;
+}
+.is-board .plate--plan {
+  position: absolute;
+  left: 30vw;
+  top: 12svh;
+  width: 168vw;
+}
+.is-board .notes {
+  display: block;
+  margin: 0;
+}
+.is-board .note {
+  position: absolute;
+  left: calc(64vw + var(--i) * 40vw);
+  top: calc(60svh + var(--i) * 50svh);
+  width: 25vw;
+  z-index: 2;
+}
+
+/* ---- armed response: the street at night; the copy and the vehicle hold while the street runs past ---- */
+.is-board .st--response {
+  --paper: #0e1016;
+  --ink: #ece9e1;
+  --soft: #a9acb8;
+  --line: rgba(236, 233, 225, 0.2);
+  --pink-ink: #ff5fa8;
+  --on-pink: #0e1016;
+  color: var(--ink);
+}
+.is-board .plate--street {
+  position: absolute;
+  left: -84vw;
+  bottom: -5svh;
+  width: 188vw;
+}
+.is-board .st--response .st__pin {
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  pointer-events: none;
+}
+.is-board .st--response .st__pin::before,
+.is-board .st--response .st__pin::after {
+  display: none;
+}
+.is-board .st--response .st__copy {
+  position: absolute;
+  left: 9vw;
+  top: 16svh;
+  width: min(44vw, 620px);
+}
+/* (the vehicle is drawn at the street's own scale and stands on its road: 188vw wide street, 2400 units) */
+.is-board .plate--patrol {
+  position: absolute;
+  left: 50vw;
+  bottom: calc(-5svh + 188vw * 78 / 2400);
+  width: calc(188vw * 420 / 2400);
+}
+
+/* ---- who we work for ---- */
+.is-board .st--clients {
+  padding: 17svh 8vw 0 9vw;
+}
+.is-board .rows {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 5svh;
+}
+.is-board .row .plate {
+  width: min(100%, 52svh);
+  max-width: none;
+  margin-bottom: 14px;
+}
+
+/* ---- about ---- */
+.is-board .st--about .st__copy {
+  position: absolute;
+  left: 9vw;
+  top: 54%;
+  transform: translateY(-50%);
+  width: min(40vw, 600px);
+}
+.is-board .plate--reach {
+  position: absolute;
+  right: 7vw;
+  top: calc(50% + var(--bar) / 2);
+  width: min(42vw, 74svh);
+  transform: translateY(-50%);
+}
+
+/* ---- contact ---- */
+.is-board .st--contact .st__copy {
+  position: absolute;
+  left: 9vw;
+  top: 16svh;
+  width: min(56vw, 860px);
+}
+.is-board .phone {
+  font-size: clamp(56px, 8.6vw, 150px);
+}
+.is-board .plate--globe {
+  position: absolute;
+  right: -9vw;
+  bottom: -20svh;
+  width: min(50vw, 88svh);
+}
+.is-board .foot {
+  position: absolute;
+  left: 9vw;
+  right: 44vw;
+  bottom: 22px;
+  margin: 0;
+  grid-template-columns: 2fr 1fr;
+  gap: 14px 4vw;
+  font-size: 13px;
+}
+.is-board .foot ul {
+  font-size: 13px;
+}
+.is-board .foot ul a {
+  padding: 2px 0;
+}
+
+/* ================================================================== the sheet on wide screens: the rail */
+@media (min-width: 900px) {
+  .is-board .rail {
+    display: block;
+    position: fixed;
+    left: 0;
+    top: var(--bar);
+    bottom: 0;
+    z-index: 26;
+    width: var(--bar);
+  }
+  .rail ol {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .rail a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--bar);
+    height: 30px;
+  }
+  .rail i {
+    width: 12px;
+    height: 1px;
+    background: var(--ink);
+    opacity: 0.45;
+    transition: width 0.35s var(--ease), opacity 0.3s, background-color 0.3s;
+  }
+  .rail a[aria-current] i {
+    width: 30px;
+    opacity: 1;
+    background: var(--pink);
+  }
+  .rail span {
+    position: absolute;
+    left: calc(var(--bar) - 10px);
+    padding: 7px 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    font: 500 10px/1 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.25s var(--ease);
+  }
+  .rail a:hover span,
+  .rail a:focus-visible span {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ================================================================== the sheet on phones and narrow windows */
+@media (max-width: 899px) {
+  .is-board .frame__side,
+  .is-board .mark--a,
+  .is-board .frame__scale span {
+    display: none;
+  }
+  .is-board .frame__scale {
+    right: 0;
+    top: var(--bar);
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 2px;
+    background: none;
+    border: 0;
+  }
+  .is-board .frame__scale i {
+    left: 0;
+    right: auto;
+    top: 0;
+    width: 100%;
+    height: 2px;
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+  }
+  .is-board .hdr__sheet {
+    display: none;
+  }
+  .is-board .st__pin {
+    padding: 16px 18px 18px;
+  }
+  .is-board .st .lead {
+    font-size: 15px;
+  }
+  .is-board .st--hero .st__copy {
+    left: 20px;
+    right: 20px;
+    top: auto;
+    bottom: max(30px, env(safe-area-inset-bottom));
+    width: auto;
+    transform: none;
+    display: block;
+  }
+  .is-board .st--hero .lede {
+    font-size: 16px;
+  }
+  .is-board .display em {
+    display: block;
+  }
+  .is-board .plate--hero {
+    left: -72vw;
+    right: auto;
+    top: calc(var(--bar) + 1svh);
+    width: min(170vw, 84svh);
+  }
+  .is-board .cue {
+    display: none;
+  }
+  .is-board .st--intro {
+    padding: var(--bar) 22px 0;
+  }
+  .is-board .statement {
+    font-size: clamp(28px, 8.2vw, 44px);
+  }
+  .is-board .st--services .st__pin {
+    left: 12px;
+    right: 12px;
+    top: calc(var(--bar) + 12px);
+    width: auto;
+  }
+  .is-board .st--services .st__pin .lead {
+    display: none;
+  }
+  .is-board .st--services .h2,
+  .is-board .st--approach .h2 {
+    font-size: 30px;
+  }
+  .is-board .st--services .st__pin .kicker {
+    margin-bottom: 8px;
+  }
+  .is-board .count {
+    margin-top: 10px;
+  }
+  .is-board .run {
+    left: 20px;
+    top: calc(var(--bar) + 150px);
+  }
+  .is-board .svc {
+    width: 88vw;
+  }
+  .is-board .svc .plate {
+    width: min(80vw, 34svh * 1.3);
+  }
+  .is-board .svc__body {
+    width: 80vw;
+    margin-top: 10px;
+  }
+  .is-board .svc__pts {
+    display: none;
+  }
+  .is-board .st--approach .st__pin {
+    left: 12px;
+    right: 12px;
+    top: calc(var(--bar) + 12px);
+    width: auto;
+  }
+  .is-board .st--approach .st__pin .lead {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .is-board .plate--plan {
+    left: -20vw;
+    top: 40svh;
+    width: 330vw;
+  }
+  .is-board .note {
+    left: calc(18vw + var(--i) * 60vw);
+    top: calc(62svh + var(--i) * 50svh);
+    width: 72vw;
+    padding: 14px 16px;
+  }
+  .is-board .plate--street {
+    left: -260vw;
+    bottom: 0;
+    width: 420vw;
+  }
+  .is-board .st--response .st__copy {
+    left: 20px;
+    right: 20px;
+    top: calc(var(--bar) + 4svh);
+    width: auto;
+  }
+  .is-board .plate--patrol {
+    left: 18vw;
+    bottom: calc(420vw * 78 / 2400);
+    width: calc(420vw * 420 / 2400);
+  }
+  .is-board .st--clients {
+    padding: calc(var(--bar) + 3svh) 20px 0;
+  }
+  .is-board .st--clients .lead {
+    display: none;
+  }
+  .is-board .rows {
+    grid-template-columns: 1fr;
+    gap: 2.2svh;
+    margin-top: 3svh;
+  }
+  .is-board .row {
+    display: grid;
+    grid-template-columns: 34vw 1fr;
+    column-gap: 16px;
+    align-items: start;
+  }
+  .is-board .row .plate {
+    grid-row: 1 / 4;
+    width: 34vw;
+    margin: 0;
+  }
+  .is-board .row h3 {
+    margin-top: 6px;
+    font-size: 22px;
+  }
+  .is-board .row p {
+    margin-top: 6px;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+  .is-board .st--about .st__copy {
+    left: 20px;
+    right: 20px;
+    top: auto;
+    bottom: 5svh;
+    width: auto;
+    transform: none;
+  }
+  .is-board .st--about .lead {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .is-board .plate--reach {
+    left: 50%;
+    right: auto;
+    top: calc(var(--bar) + 2svh);
+    width: min(78vw, 36svh);
+    transform: translateX(-50%);
+  }
+  .is-board .st--contact .st__copy {
+    left: 20px;
+    right: 20px;
+    top: calc(var(--bar) + 3svh);
+    width: auto;
+  }
+  .is-board .phone {
+    font-size: clamp(44px, 15vw, 72px);
+  }
+  .is-board .st--contact .lead {
+    display: none;
+  }
+  .is-board .plate--globe {
+    right: -30vw;
+    bottom: -12svh;
+    width: 86vw;
+    opacity: 1;
+  }
+  .is-board .foot {
+    left: 20px;
+    right: 20px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .is-board .foot nav {
+    display: none;
+  }
+}
+@media (max-height: 700px) and (min-width: 900px) {
+  .is-board .svc__pts,
+  .is-board .st--contact .lead {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

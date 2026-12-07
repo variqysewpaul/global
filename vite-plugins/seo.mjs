@@ -109,7 +109,7 @@ function block(path, title, description) {
     lines.push(`<meta property="og:image" content="${abs('/og.jpg')}" />`);
     lines.push('<meta property="og:image:width" content="1200" />');
     lines.push('<meta property="og:image:height" content="630" />');
-    lines.push('<meta property="og:image:alt" content="A studio-lit CCTV camera on a wall: Global Security Solutions, Newcastle" />');
+    lines.push('<meta property="og:image:alt" content="A house behind a wall and gate, carved in stone with its security equipment in pink: Global Security Solutions, Newcastle" />');
     lines.push(`<meta name="twitter:image" content="${abs('/og.jpg')}" />`);
   }
   lines.push(`<script type="application/ld+json">${JSON.stringify(graph(path, page, title, description))}</script>`);

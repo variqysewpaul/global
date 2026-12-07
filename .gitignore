@@ -17,6 +17,8 @@ ai-brief/source/*
 ai-brief/previs/
 ai-brief/reference/
 ai-brief/**/*.png
+# the house's 3D model as it came from Higgsfield (8.9 MB): only the small copy made from it (public/models) is published
+ai-brief/house-model/
 
 # frames and images of the archived versions (the code is kept; frames can be regenerated from the source clips with
 # scripts/make-frames.mjs)

@@ -1,452 +1,453 @@
-// The page below the hero, as a film. Each section is a shot, and the scroll is the camera:
-//
-//   01 Statement   pinned; the words come into focus one after another (a focus pull), the block drifts forward
-//   02 Approach    three cards stack up in depth: each one the next covers steps back, shrinks and dims
-//   03 Services    pinned; a camera tracks along six cards, each turning to face you as it passes the middle
-//   04 Response    pinned; a window opens onto the footage, which dollies back as it fills the screen, then pushes in again
-//   05 Clients     big type; a picture follows the pointer between the rows
-//   06 About       a radar sweeps the area we cover
-//   07 Contact     a curved panel rises; the number rolls in digit by digit
-//
-// Under all of it: soft light that drifts at three speeds, a progress line, headlines that lean a little with the scroll speed.
-//
-// GSAP + ScrollTrigger do the scroll-linked work, Lenis supplies the smooth scroll and its velocity, Motion (see spring.js) does the springs.
-// Reduced motion: nothing here runs and the page is simply laid out (page.css has the still version).
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { splitWords } from './motion.js';
+// The rest of the wall's page (preview.html), after the three pieces: a house whose systems are explained one by one, armed
+// response, and the frames that wait for photographs. This file owns their elements and works out what the wall has to draw
+// for them each frame; src/preview.js, which owns the wall and the page's one loop, draws it.
+//   The house is a 3D model that turns to show each part, and a number that is pressed takes the eye inside it, to that
+//   part (src/art/house.js; the wall draws it). Until the model has come, or where it cannot be had, a plan is drawn in
+//   its place (src/art/plan.js). The wording is a DRAFT (content/systems.mjs).
+//   Armed response is src/response.js: the streets cut in the plaster, the night over them, and back.
+import { systems } from '../content/systems.mjs';
+import { PLAN, PLAN_LOOK, housePlan, figures } from './art/plan.js';
+import { HOUSE, DEVICES, look, place } from './art/house.js';
+import { loadRelief } from './art/relief.js';
+import { loadModel } from './art/model.js';
+import { createResponse } from './response.js';
 
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const clamp = gsap.utils.clamp;
-
-// every word of a headline gets its own mask, so it can rise out of it
-const split = new WeakMap();
-function maskWords(el) {
-  if (split.has(el)) return split.get(el);
-  const words = splitWords(el).map((w) => {
-    const mask = document.createElement('span');
-    mask.className = 'mask';
-    w.replaceWith(mask);
-    mask.append(w);
-    return w;
-  });
-  split.set(el, words);
-  return words;
-}
-function maskChars(el) {
-  if (split.has(el)) return split.get(el);
-  const text = el.textContent;
-  el.textContent = '';
-  const chars = [...text].map((ch) => {
-    const mask = document.createElement('span');
-    mask.className = 'mask';
-    const c = document.createElement('span');
-    c.textContent = ch;
-    mask.append(c);
-    el.append(mask);
-    return c;
-  });
-  split.set(el, chars);
-  return chars;
-}
-// A label that decodes: its letters start as noise and settle into the text, left to right.
-const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#/<>+';
-const finals = new WeakMap();
-function decode(el, delay = 0, duration = 0.9) {
-  const node = [...el.childNodes].reverse().find((n) => n.nodeType === 3 && n.textContent.trim());
-  if (!node) return;
-  if (!finals.has(el)) finals.set(el, node.textContent);
-  const text = finals.get(el);
-  const chars = [...text];
-  const state = { p: 0 };
-  gsap.to(state, {
-    p: 1,
-    duration,
-    delay,
-    ease: 'power1.inOut',
-    onUpdate: () => {
-      const n = Math.floor(state.p * chars.length);
-      node.textContent = chars.map((c, i) => (c === ' ' || i < n ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join('');
-    },
-    onComplete: () => (node.textContent = text),
-  });
-}
-// things inside a pinned section are timed by the section, not by their own position
-const triggerFor = (el) => el.closest('.statement, .services, .theater') || el;
-
-export function initPage({ lenis, reduced }) {
-  const bar = $('.progress i');
-  if (bar) lenis.on('scroll', ({ progress }) => (bar.style.transform = `scaleX(${progress || 0})`));
-  if (reduced) return;
-
-  document.documentElement.classList.add('is-armed');
-  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const mm = gsap.matchMedia();
-
-  mm.add({ wide: '(min-width: 901px)', narrow: '(max-width: 900px)' }, (ctx) => {
-    const wide = !!ctx.conditions.wide;
-    // the pinned sections first (every trigger made after a pin measures its position with the pin's spacing in it)
-    statement();
-    services(wide, lenis);
-    theater(wide);
-    // then everything else, in page order
-    atmosphere(fine);
-    headings();
-    blocks();
-    approach();
-    clients(fine);
-    coverage();
-    const stops = [lean(lenis)];
-    contact();
-    return () => stops.forEach((stop) => stop?.());
-  });
-}
-
-/* ---------------------------------------------------------------- 01 */
-const plain = new WeakMap();
-function maskStatement(el) {
-  if (!plain.has(el)) plain.set(el, splitWords(el));
-  return plain.get(el);
-}
-function statement() {
-  const text = $('.statement__text');
-  if (!text) return;
-  const words = maskStatement(text);
-  gsap.set(words, { opacity: 0.12, filter: 'blur(5px)' });
-  const each = 1.7 / Math.max(1, words.length);
-  gsap
-    .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.statement', start: 'top top', end: '+=140%', pin: '.statement__pin', scrub: 0.5, anticipatePin: 1 } })
-    .to(words, { opacity: 1, filter: 'blur(0px)', duration: 0.4, stagger: each }, 0)
-    .to(text, { scale: 1.025, yPercent: -3, duration: 2.4, transformOrigin: '0% 50%' }, 0);
-}
-
-/* ---------------------------------------------------------------- 02 */
-function approach() {
-  const cards = $$('.stack .card');
-  cards.forEach((card, i) => {
-    ScrollTrigger.create({ trigger: card, start: 'top 78%', once: true, onEnter: () => card.classList.add('is-in') });
-    ScrollTrigger.create({ trigger: card, start: 'top bottom', end: 'bottom top', onToggle: (s) => card.classList.toggle('is-live', s.isActive) });
-    const next = cards[i + 1];
-    if (!next) return;
-    // the card steps back as the next one comes up over it: it shrinks and a dark veil (a real layer, so only its opacity changes) comes over it
-    const veil = card.querySelector('.card__veil') ?? card.appendChild(Object.assign(document.createElement('i'), { className: 'card__veil' }));
-    gsap.set(veil, { opacity: 0 });
-    gsap.to(card, { scale: 0.92, ease: 'none', scrollTrigger: { trigger: next, start: 'top 88%', end: 'top 24%', scrub: true } });
-    gsap.to(veil, { opacity: 0.62, ease: 'none', scrollTrigger: { trigger: next, start: 'top 88%', end: 'top 24%', scrub: true } });
-    // a video on a card that the next card has mostly covered is not worth decoding
-    const video = $('video', card);
-    if (video) {
-      ScrollTrigger.create({ trigger: next, start: 'top 36%', onEnter: () => video.pause(), onLeaveBack: () => video.play()?.catch(() => {}) });
-    }
-  });
-}
-
-/* ---------------------------------------------------------------- 03 */
-function services(wide, lenis) {
-  const pin = $('.services__pin');
-  const track = $('.services__track');
-  const cards = $$('.scard');
-  if (!pin || !track) return;
-  if (!wide) {
-    // phones and tablets: the cards stack, and each one comes up out of the dark; its drawing runs while it is in the middle
-    cards.forEach((c) => {
-      gsap.from(c, { y: 70, opacity: 0, rotateX: 10, transformPerspective: 900, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: c, start: 'top 90%', once: true } });
-      ScrollTrigger.create({ trigger: c, start: 'top 70%', end: 'bottom 30%', onToggle: (s) => c.classList.toggle('is-active', s.isActive) });
-    });
-    return;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (v) => v * v * (3 - 2 * v);
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const PW = PLAN.x1 - PLAN.x0;
+const PH = PLAN.y1 - PLAN.y0;
+const N = systems.length;
+// the rooms named on the plan (in the plan's metres)
+const ROOMS = [['Garage', 6.25, 9.7], ['Kitchen', 12.4, 7.6], ['Lounge', 13.6, 11.8], ['Bedroom', 22.6, 9.4], ['Bedroom', 24, 7.2], ['Street', 24, 23.75]];
+const ONE = [0, 0, 0, 0, 0, 0, 0, 1]; // the class of line a part's own figure is drawn in
+const pct = (v, from, size) => (((v - from) / size) * 100).toFixed(2) + '%';
+// where an element is on the page, whatever is moving it at the moment (a transform does not count)
+const where = (el) => {
+  let x = 0;
+  let y = 0;
+  for (let e = el; e; e = e.offsetParent) {
+    x += e.offsetLeft;
+    y += e.offsetTop;
   }
-  const count = $('.services__count i');
-  const bar = $('.services__bar i');
-  // how far the track must travel for the LAST card to reach the middle (measured from the card itself, not the track's scroll width)
-  const dist = () => {
-    const last = cards[cards.length - 1];
-    return Math.max(0, last.offsetLeft + last.offsetWidth / 2 - innerWidth / 2);
-  };
-  const set = cards.map((c) => ({ ry: gsap.quickSetter(c, 'rotationY', 'deg'), z: gsap.quickSetter(c, 'z', 'px'), s: gsap.quickSetter(c, 'scale'), o: gsap.quickSetter(c, 'opacity') }));
-  gsap.set(cards, { transformPerspective: 1300 });
-  let shown = -1;
-  // each card's centre when the track is at rest, measured once per refresh: while it moves nothing is read from the page (reading
-  // the layout between writes forces the browser to recalculate it for every card, every frame)
-  let centres = [];
-  const measure = () => (centres = cards.map((c) => c.offsetLeft + c.offsetWidth / 2));
-  measure();
-  const update = () => {
-    const mid = innerWidth / 2;
-    const tx = gsap.getProperty(track, 'x');
-    let best = 0;
-    let bestA = 9;
-    cards.forEach((c, i) => {
-      const d = (centres[i] + tx - mid) / (innerWidth * 0.5); // -1 at the left edge of the screen, 0 in the middle, 1 at the right edge
-      const a = Math.min(1.4, Math.abs(d));
-      set[i].ry(-d * 26); // each card turns to face the camera as it passes the middle
-      set[i].z(-a * 240);
-      set[i].s(1 - a * 0.1);
-      set[i].o(1 - Math.min(1, a) * 0.55);
-      if (a < bestA) {
-        bestA = a;
-        best = i;
-      }
-    });
-    if (best !== shown) {
-      shown = best;
-      cards.forEach((c, i) => c.classList.toggle('is-active', i === best));
-      if (count) count.textContent = String(best + 1).padStart(2, '0');
-    }
-  };
-  const tween = gsap.to(track, {
-    x: () => -dist(),
-    ease: 'none',
-    onUpdate: update,
-    scrollTrigger: {
-      trigger: pin,
-      start: 'top top',
-      end: () => '+=' + dist() * 1.2,
-      pin: true,
-      scrub: 0.7,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        if (bar) bar.style.transform = `scaleX(${self.progress})`;
-        update();
-      },
-      onRefresh: () => {
-        measure();
-        update();
-      },
-    },
-  });
-  update();
-  // tabbing to a card that is off screen brings it to the middle
-  cards.forEach((c, i) =>
-    c.addEventListener('focusin', () => {
-      const st = tween.scrollTrigger;
-      if (st) lenis.scrollTo(st.start + (i / Math.max(1, cards.length - 1)) * (st.end - st.start), { duration: 1 });
-    }),
-  );
-}
+  return [x, y, el.offsetWidth, el.offsetHeight];
+};
 
-/* ---------------------------------------------------------------- 04 */
-function theater(wide) {
-  const sec = $('.theater');
-  const frame = $('.theater__frame');
-  const video = $('video', frame);
-  if (!sec || !frame) return;
-  const hud = $('.hud', frame);
-  const copy = $('.theater__copy');
-  const kicker = $('.kicker', copy);
-  const title = $('.h1', copy);
-  const lead = $('.lead', copy);
-  const btn = $('.btn', copy);
-  const words = maskWords(title);
-  gsap.set(words, { yPercent: 118 });
-  gsap.set([kicker, lead, btn], { opacity: 0, y: 30 });
-  gsap.set(hud, { opacity: 0 });
-  gsap.set(frame, { clipPath: wide ? 'inset(22% 31% 22% 31% round 26px)' : 'inset(20% 7% 26% 7% round 22px)' });
-  gsap.set(video, { scale: 1.42 });
-  gsap
-    .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: sec, start: 'top top', end: '+=280%', pin: '.theater__stage', scrub: 0.6, anticipatePin: 1 } })
-    .to(frame, { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1.3, ease: 'power2.inOut' }, 0)
-    .to(video, { scale: 1.02, duration: 1.3, ease: 'power2.inOut' }, 0) // the window opens and the camera dollies back
-    .to(hud, { opacity: 1, duration: 0.4 }, 1.0)
-    .call(() => $$('.hud__l', hud).forEach((l, i) => !l.id && decode(l, i * 0.12, 0.8)), null, 1.0)
-    .to(kicker, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }, 1.1)
-    .to(words, { yPercent: 0, duration: 0.7, stagger: 0.12, ease: 'power3.out' }, 1.15)
-    .to(lead, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.7)
-    .to(btn, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.85)
-    .to(video, { scale: 1.12, duration: 1.4 }, 1.3); // then a slow push-in while the copy is read
-  if (video && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const px = gsap.quickTo(video, 'x', { duration: 1.6, ease: 'power3' });
-    const py = gsap.quickTo(video, 'y', { duration: 1.6, ease: 'power3' });
-    addEventListener(
-      'pointermove',
-      (e) => {
-        const r = sec.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > innerHeight) return;
-        px(-(e.clientX / innerWidth - 0.5) * 38);
-        py(-(e.clientY / innerHeight - 0.5) * 24);
+// gfx: the wall, or null where there is none (the page is still all there to read); calm: less motion was asked for
+export function createPage(gfx, { calm = false } = {}) {
+  const root = document.documentElement;
+  const house = document.getElementById('system');
+  const plan = house.querySelector('.hs-plan');
+  const fit = house.querySelector('.hs-fit');
+  const list = house.querySelector('.hs-list');
+  const flow = document.getElementById('company');
+  const hint = document.querySelector('.pv-hint');
+  const photos = [...document.querySelectorAll('.pv-frame')];
+
+  // what comes into view rises a little as it does
+  const io = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
+      }),
+    { threshold: 0.15 },
+  );
+  document.querySelectorAll('.pv-rise').forEach((el) => io.observe(el));
+
+  // —— the house: its parts, one after another beside the plan (under it, on a phone) ——
+  list.innerHTML = systems
+    .map(
+      (s, i) =>
+        `<li class="hs-part" id="part-${s.id}"><p class="hs-count"><b>${i + 1}</b> / ${N}</p><h3>${esc(s.name)}</h3><p class="hs-what">${esc(s.what)}</p>` +
+        `<h4>How it works</h4><p class="hs-how">${esc(s.how)}</p>${s.brand ? `<p class="hs-make">${esc(s.brand)}</p>` : ''}` +
+        `<h4>Types</h4><ul class="hs-types">${s.types.map(([n, line]) => `<li><b>${esc(n)}:</b> ${esc(line)}</li>`).join('')}</ul>` +
+        `<h4>Why it matters</h4><div class="hs-why"><p><span class="hs-for">At home</span>${esc(s.why.home)}</p><p><span class="hs-for">At a business</span>${esc(s.why.business)}</p></div></li>`,
+    )
+    .join('');
+  const parts = [...list.children];
+  let active = -1;
+  let tops = []; // where each part begins on the page
+  let lineY = 300; // how far down the window the line is that a part has to reach to be the one in hand
+  let span = { top: 0, bottom: 1, flow: 1e9, phone: false };
+  // the numbers on the plan, each where its part belongs, and the names of the rooms under them
+  const spots = systems.map((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hs-spot';
+    b.setAttribute('aria-label', s.name);
+    b.style.setProperty('--x', pct(s.at[0], PLAN.x0, PW));
+    b.style.setProperty('--y', pct(s.at[1], PLAN.y0, PH));
+    b.innerHTML = `<span>${i + 1}</span>`;
+    // (a number that is pressed brings its part to the line, and takes the eye into the house, to that part)
+    b.addEventListener('click', () => {
+      window.scrollTo(0, tops[i] - lineY + 30);
+      enter(true);
+    });
+    fit.append(b);
+    return b;
+  });
+  for (const [label, x, y] of ROOMS) {
+    const el = document.createElement('span');
+    el.className = 'hs-room';
+    el.textContent = label;
+    el.style.setProperty('--x', pct(x, PLAN.x0, PW));
+    el.style.setProperty('--y', pct(y, PLAN.y0, PH));
+    fit.prepend(el);
+  }
+  const mark = (i) => {
+    if (i === active) return;
+    active = i;
+    spots.forEach((b, k) => b.setAttribute('aria-current', k === i));
+    parts.forEach((el, k) => el.classList.toggle('is-on', k === i));
+  };
+  mark(0);
+
+  // —— the house itself: fetched when the house is a screen and a half away, not with the page ——
+  let solid = null;
+  // The eye. While the whole house is in view it looks at HOUSE.rest from above, and the house turns to the part in hand.
+  // A number that is pressed takes it inside (enter): it travels to that part and comes down to it, and from then on it
+  // goes from part to part as the page is read, until "Whole house" is pressed (or Escape), or this part of the page is left.
+  const NEAR = HOUSE.near;
+  const eye = { f: [...HOUSE.rest], yaw: HOUSE.parts[systems[0].id].yaw, tilt: HOUSE.tilt, lz: 0, lens: 0, cut: 0, cutOf: null };
+  const sigs = []; // where each number and its stem were last put
+  let inside = false;
+  let fine = null; // the same house with all of its detail: asked for when a visitor first shows an interest (not on a phone)
+  // (both models have the long triangles of their walls cut short as they come, so that a wall can be cut down cleanly)
+  const CUT = { longest: 0.02, above: HOUSE.ground + NEAR.kerb };
+  // The device of each part (DEVICES): a sculpture that comes out of the plaster in the corner of the window once the eye
+  // has arrived at its part, the house moving over to make room for it. They are asked for when the eye first goes
+  // inside: the one of the part in hand first, then the others one at a time.
+  const devH = {}; // each part's device, once it has come
+  const dev = { of: null, rise: 0, asked: false }; // the one that is out (a part's id), and how far out it is
+  function devices() {
+    if (dev.asked || !gfx) return;
+    dev.asked = true;
+    const ids = systems.map((s) => s.id);
+    ids.unshift(...ids.splice(Math.max(active, 0), 1));
+    (async () => {
+      for (const id of ids) {
+        try {
+          devH[id] = await loadRelief(gfx, DEVICES[id].name);
+        } catch {
+          // (the part is then explained without its device)
+        }
+      }
+    })();
+  }
+  function finer() {
+    if (fine || !solid || !HOUSE.fine || span.phone) return;
+    fine = loadModel(HOUSE.fine, CUT)
+      .then((m) => {
+        const was = solid;
+        solid = gfx.addSolid(m);
+        gfx.freeSolid(was);
+      })
+      .catch(() => {});
+  }
+  const tip = document.createElement('p');
+  tip.className = 'hs-tip';
+  tip.textContent = `${window.matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} a number to go inside`;
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'hs-back';
+  back.textContent = 'Whole house';
+  back.tabIndex = -1;
+  function enter(on) {
+    on = on && !!solid;
+    if (on === inside) return;
+    inside = on;
+    fit.classList.toggle('is-inside', on);
+    back.tabIndex = on ? 0 : -1;
+    if (on) finer();
+    if (on) devices();
+  }
+  fit.addEventListener('pointerenter', finer);
+  back.addEventListener('click', () => enter(false));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') enter(false);
+  });
+  if (gfx) {
+    const fetchIt = () =>
+      loadModel(HOUSE.url, CUT)
+        .then((m) => {
+          solid = gfx.addSolid(m);
+          fit.classList.add('is-model');
+          fit.append(tip, back);
+          measure();
+        })
+        .catch(() => {});
+    const coming = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        coming.disconnect();
+        fetchIt();
       },
-      { passive: true },
+      { rootMargin: '150% 0px' },
     );
+    coming.observe(house);
   }
-  // the timecode on the footage follows the footage
-  const tc = $('#hud-time');
-  if (tc && video) {
-    const pad = (n) => String(Math.floor(n)).padStart(2, '0');
-    video.addEventListener('timeupdate', () => {
-      const t = video.currentTime;
-      tc.textContent = `${pad(t / 3600)}:${pad((t / 60) % 60)}:${pad(t % 60)}`;
-    });
-  }
-}
 
-/* ---------------------------------------------------------------- the air */
-function atmosphere(fine) {
-  const drift = (sel, to) => gsap.to(sel, { yPercent: to, ease: 'none', scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: true } });
-  drift('.orb--a', -45);
-  drift('.orb--b', 38);
-  drift('.orb--c', -30);
-  if (!fine) return;
-  // the light leans away from the pointer, each layer by a different amount
-  const moves = [
-    ['.orb--a', 46],
-    ['.orb--b', -34],
-    ['.orb--c', 24],
-  ].map(([sel, k]) => ({ k, x: gsap.quickTo(sel, 'x', { duration: 2.2, ease: 'power3' }), y: gsap.quickTo(sel, 'y', { duration: 2.2, ease: 'power3' }) }));
-  addEventListener(
-    'pointermove',
-    (e) => {
-      const nx = e.clientX / innerWidth - 0.5;
-      const ny = e.clientY / innerHeight - 0.5;
-      for (const m of moves) {
-        m.x(nx * m.k);
-        m.y(ny * m.k);
+  // —— what the wall draws for the page ——
+  const planH = gfx ? gfx.addLines(housePlan()) : null;
+  const shapes = figures();
+  const figH = gfx ? systems.map((s) => gfx.addLines(shapes[s.id])) : [];
+  const resp = gfx ? createResponse(document.getElementById('response'), gfx, { calm }) : null;
+  let frames = [];
+  let frameH = null;
+  const measure = () => {
+    const H = window.innerHeight;
+    const phone = (root.clientWidth || window.innerWidth) < 900;
+    tops = parts.map((el) => where(el)[1]);
+    // the line: on a wide screen a little above the middle of the window; on a phone a little under the plan, which is
+    // held at the top of the window there
+    const stuck = (parseFloat(getComputedStyle(plan).top) || 0) + plan.offsetHeight;
+    lineY = phone ? stuck + (H - stuck) * 0.3 : H * 0.42;
+    const top = where(house)[1];
+    span = { top, bottom: top + house.offsetHeight, flow: where(flow)[1], phone };
+    if (!gfx) return;
+    // a frame for each photograph that is still to come: a moulding, a fine cut inside it, and a thin ridge inside that
+    const rows = [];
+    frames = photos.map((el, i) => {
+      const [x, y, w, h] = where(el);
+      for (const [cls, d] of [[0, 0], [1, 9], [2, 16]]) {
+        const c = [[x + d, y + d], [x + w - d, y + d], [x + w - d, y + h - d], [x + d, y + h - d]];
+        let along = 0;
+        for (let k = 0; k < 4; k++) {
+          const a = c[k];
+          const b = c[(k + 1) % 4];
+          rows.push(a[0], a[1], b[0], b[1], cls, along);
+          along += Math.hypot(b[0] - a[0], b[1] - a[1]);
+        }
       }
-    },
-    { passive: true },
-  );
-}
-
-// headlines rise out of their masks as they arrive
-function headings() {
-  for (const el of $$('[data-split]')) {
-    if (el.closest('.theater')) continue; // timed by the section
-    const words = maskWords(el);
-    gsap.set(words, { yPercent: 118 });
-    ScrollTrigger.create({ trigger: triggerFor(el), start: el.closest('.services, .statement') ? 'top 62%' : 'top 86%', once: true, onEnter: () => gsap.to(words, { yPercent: 0, duration: 1.2, ease: 'expo.out', stagger: 0.07 }) });
-  }
-}
-
-// kickers, paragraphs and lists fade up
-function blocks() {
-  const groups = new Map();
-  for (const el of $$('[data-reveal]')) {
-    if (el.closest('.theater')) continue;
-    const trigger = triggerFor(el);
-    const n = groups.get(trigger) ?? 0;
-    groups.set(trigger, n + 1);
-    gsap.set(el, { opacity: 0, y: 34 });
-    ScrollTrigger.create({
-      trigger,
-      start: trigger === el ? 'top 90%' : 'top 62%',
-      once: true,
-      onEnter: () => {
-        el.classList.add('is-in');
-        gsap.to(el, { opacity: 1, y: 0, duration: 1.2, delay: trigger === el ? 0 : n * 0.12, ease: 'expo.out' });
-        if (el.classList.contains('kicker')) decode(el, 0.2 + (trigger === el ? 0 : n * 0.12));
-      },
+      return { x, y, w, h, rise: frames[i] ? frames[i].rise : 0 };
     });
-  }
-}
+    if (frameH) gfx.freeLines(frameH);
+    frameH = rows.length ? gfx.addLines(new Float32Array(rows)) : null;
+  };
+  measure();
+  window.addEventListener('resize', measure);
+  window.addEventListener('load', measure);
+  document.fonts?.ready.then(measure);
 
-/* ---------------------------------------------------------------- 05 */
-function clients(fine) {
-  const list = $('.clients__list');
-  const rows = $$('.client');
-  if (!list) return;
-  // the rows come up one after another; each title rises out of a mask
-  rows.forEach((row, i) => {
-    const t = $('.client__t', row);
-    const words = maskWords(t);
-    const rest = [$('.client__n', row), $('.client__p', row), $('.client__arrow', row)];
-    gsap.set(words, { yPercent: 118 });
-    gsap.set(rest, { opacity: 0, y: 18 });
-    ScrollTrigger.create({
-      trigger: row,
-      start: 'top 90%',
-      once: true,
-      onEnter: () => {
-        gsap.to(words, { yPercent: 0, duration: 1.2, ease: 'expo.out', stagger: 0.06 });
-        gsap.to(rest, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay: 0.15 });
-      },
-    });
-  });
-  if (!fine) return;
-  // a picture follows the pointer between the rows, leaning into its motion
-  const preview = $('.preview');
-  const imgs = $$('img', preview);
-  ScrollTrigger.create({ trigger: list, start: 'top bottom+=800', once: true, onEnter: () => imgs.forEach((im) => (im.src = im.dataset.src)) });
-  gsap.set(preview, { xPercent: -50, yPercent: -50, scale: 0.85 });
-  const xTo = gsap.quickTo(preview, 'x', { duration: 0.7, ease: 'power3' });
-  const yTo = gsap.quickTo(preview, 'y', { duration: 0.7, ease: 'power3' });
-  const rTo = gsap.quickTo(preview, 'rotation', { duration: 0.9, ease: 'power3' });
-  let lastX = 0;
-  list.addEventListener(
-    'pointermove',
-    (e) => {
-      const w = preview.offsetWidth;
-      xTo(clamp(w / 2 + 24, innerWidth - w / 2 - 24, e.clientX)); // centred on the pointer, behind the text
-      yTo(e.clientY);
-      rTo(clamp(-12, 12, (e.clientX - lastX) * 0.5));
-      lastX = e.clientX;
-    },
-    { passive: true },
-  );
-  rows.forEach((row, i) =>
-    row.addEventListener('pointerenter', () => {
-      imgs.forEach((im, j) => im.classList.toggle('is-on', i === j));
-      gsap.to(preview, { opacity: 0.42, scale: 1, duration: 0.6, ease: 'expo.out', overwrite: 'auto' });
-    }),
-  );
-  list.addEventListener('pointerleave', () => gsap.to(preview, { opacity: 0, scale: 0.85, rotation: 0, duration: 0.45, ease: 'power2.out', overwrite: 'auto' }));
-}
-
-/* ---------------------------------------------------------------- 06 */
-function coverage() {
-  const radar = $('.radar');
-  if (!radar) return;
-  radar.classList.add('is-paused');
-  ScrollTrigger.create({ trigger: radar, start: 'top bottom', end: 'bottom top', onToggle: (self) => radar.classList.toggle('is-paused', !self.isActive) });
-  const once = { trigger: radar, start: 'top 84%', once: true };
-  gsap.from('.radar svg', { scale: 0.8, opacity: 0, rotate: -26, transformOrigin: '50% 50%', duration: 2, ease: 'expo.out', scrollTrigger: once });
-  gsap.from('.r-rings .r', { scale: 0.35, opacity: 0, svgOrigin: '300 300', duration: 1.8, stagger: 0.18, ease: 'expo.out', scrollTrigger: once });
-  gsap.from('.r-labels text', { opacity: 0, y: 10, duration: 1.2, stagger: 0.2, delay: 0.8, ease: 'power2.out', scrollTrigger: once });
-}
-
-/* ---------------------------------------------------------------- 07 */
-function contact() {
-  const el = $('.contact');
-  if (!el) return;
-  // the panel's top edge is a curve that flattens as it rises into place
-  gsap.fromTo(el, { '--curve': 11 }, { '--curve': 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top 100%', end: 'top 30%', scrub: true } });
-  const phone = $('[data-digits]');
-  if (phone) {
-    const chars = maskChars(phone);
-    gsap.set(chars, { yPercent: 112 });
-    ScrollTrigger.create({ trigger: phone, start: 'top 92%', once: true, onEnter: () => gsap.to(chars, { yPercent: 0, duration: 1.3, ease: 'expo.out', stagger: 0.055 }) });
-  }
-  const items = $$('.contact__list li');
-  gsap.set(items, { opacity: 0, y: 24 });
-  ScrollTrigger.create({ trigger: '.contact__list', start: 'top 92%', once: true, onEnter: () => {
-      gsap.to(items, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', stagger: 0.1 });
-      $$('.contact__list span').forEach((l, i) => decode(l, 0.15 + i * 0.1, 0.7));
-    } });
-}
-
-// headlines lean a little into the speed of the scroll, like a camera that is being moved
-function lean(lenis) {
-  const els = $$('.h1, .h2, .statement__text, .contact__phone');
-  const setters = els.map((el) => gsap.quickSetter(el, 'skewY', 'deg'));
-  let v = 0;
-  let cur = 0;
-  const onScroll = ({ velocity }) => (v = velocity);
-  lenis.on('scroll', onScroll);
-  const tick = () => {
-    const target = clamp(-2.4, 2.4, v * 0.05);
-    cur += (target - cur) * 0.14;
-    if (Math.abs(cur) < 0.01 && Math.abs(target) < 0.01) {
-      if (cur !== 0) {
-        cur = 0;
-        setters.forEach((s) => s(0));
-      }
-      return;
+  const out = { covered: false, sensing: false, lines: [], reliefs: [], solids: [], stands: [], glows: [], waves: [], lamp: null };
+  let reading = false;
+  let cutWas = 0;
+  // One frame. camY: how far the page is scrolled (eased, as the wall's camera is); ptr: the pointer { x, y, v, here, coarse }.
+  // Hands back what the wall has to draw:
+  //   lines    [{ handle, cam, half, cut, ink, dash }] for the wall's drawLines
+  //   reliefs  [{ handle, x, y, w, h, amp, ... }] for the wall's drawRelief: the device of the part of the house in hand
+  //   solids   [{ handle, x, y, scale, turn, focus, spot, pink, ... }] for the wall's drawSolid: the house
+  //   stands   the parts of the wall that give them up, whatever the cursor is doing
+  //   glows    spots of pink light; waves: ripples; lamp: where the wall's own lamp may wander, [x, y, w, h]
+  //   covered  the night hides the whole wall, so none of it need be drawn; sensing: ripples are pink
+  function update(now, dt, W, H, camY, ptr) {
+    out.lines.length = out.reliefs.length = out.solids.length = out.stands.length = out.glows.length = out.waves.length = 0;
+    out.lamp = null;
+    out.covered = out.sensing = false;
+    if (hint) hint.classList.toggle('is-off', camY > H * 0.6);
+    // where words go by under the header (the house, and everything after armed response) the header stands on a band
+    // of frosted plaster: see .is-read in preview.css
+    const y0 = window.scrollY;
+    const read = (y0 > span.top - 150 && y0 < span.bottom - 80) || y0 > span.flow - 150;
+    if (read !== reading) {
+      reading = read;
+      document.body.classList.toggle('is-read', read);
     }
-    setters.forEach((s) => s(cur));
-    v *= 0.9;
-  };
-  gsap.ticker.add(tick);
-  return () => {
-    gsap.ticker.remove(tick);
-    lenis.off?.('scroll', onScroll);
-  };
+    if (resp) {
+      const r = resp.update(now, dt, W, H, camY, ptr);
+      if (r.covered) {
+        out.covered = true;
+        return out;
+      }
+      if (r.town) out.lines.push(r.town);
+      if (r.route) out.lines.push(r.route);
+      if (r.stand) out.stands.push(r.stand);
+      out.glows.push(...r.glows);
+      out.waves.push(...r.waves);
+      out.lamp = r.lamp;
+      out.sensing = r.pinned;
+    }
+    // the house: the wall draws it where the page holds a place for it, and marks the part in hand on it
+    const r = fit.getBoundingClientRect();
+    if (r.width > 2 && r.bottom > -60 && r.top < H + 60) {
+      // (the part in hand is the last one whose beginning has passed the line)
+      let at = 0;
+      for (let i = 1; i < N; i++) if (tops[i] <= y0 + lineY) at = i;
+      mark(at);
+      // on a phone the parts go by under the plan, and are cut off at its foot (the wall draws the plan behind the page,
+      // so the plan cannot hide them itself)
+      const cut = span.phone ? Math.max(0, Math.round(plan.getBoundingClientRect().bottom - list.getBoundingClientRect().top)) : 0;
+      if (cut !== cutWas) {
+        cutWas = cut;
+        list.style.setProperty('--cut', cut + 'px');
+      }
+      // it comes out of the plaster as it arrives, and goes back as it leaves
+      const rise = clamp(Math.min((H * 0.92 - r.top) / (H * 0.4), (r.bottom - H * 0.06) / (H * 0.3)));
+      // the part of the wall that the house has: its box, and more of it once the eye is inside
+      let win = [r.left, r.top, r.right, r.bottom];
+      if (solid) {
+        // the model: it turns to show the part in hand (and is never quite still), and what belongs to that part is pink.
+        // The eye goes where it is wanted (see "The eye" above), and never at once.
+        const part = HOUSE.parts[systems[active].id];
+        const k = calm ? 1 : 1 - Math.exp(-dt * 2.3);
+        const aim = inside ? part.focus : HOUSE.rest;
+        // (while it still has a way to go across the house it stays back, and comes in as it arrives)
+        const far = Math.hypot(aim[0] - eye.f[0], aim[2] - eye.f[2]);
+        const zoom = inside ? mix(part.zoom || NEAR.zoom, NEAR.hop, ease(clamp((far - 0.1) / 0.6))) : 1;
+        for (let c = 0; c < 3; c++) eye.f[c] += (aim[c] - eye.f[c]) * k;
+        eye.lz += (Math.log(zoom) - eye.lz) * k;
+        eye.tilt += ((inside ? part.tilt || NEAR.tilt : HOUSE.tilt) - eye.tilt) * k;
+        eye.lens += ((inside ? NEAR.lens : 0) - eye.lens) * k;
+        const into = clamp(eye.lz / Math.log(NEAR.zoom)); // how far in it is: 0 the whole house, 1 inside
+        const sway = calm ? 0 : HOUSE.sway * (1 - 0.6 * into) * Math.sin(now / 2600);
+        eye.yaw += ((inside ? part.turn : part.yaw) - eye.yaw) * k;
+        const m = look(eye.yaw + sway, eye.tilt);
+        // the walls in the way of the part in hand are cut down once the eye is inside. Going on to another part, the
+        // walls of the last one come up first (quickly), and then the next one's go down.
+        const want = inside && part.cut ? systems[active].id : null;
+        if (calm) {
+          eye.cutOf = want;
+          eye.cut = want ? 1 : 0;
+        } else if (eye.cutOf !== want) {
+          eye.cut = Math.max(0, eye.cut - dt / 0.3);
+          if (eye.cut === 0) eye.cutOf = want;
+        } else if (want) eye.cut = Math.min(1, eye.cut + dt / 0.8);
+        const lines = eye.cutOf && HOUSE.parts[eye.cutOf].cut;
+        // the device of the part in hand comes out once the eye has arrived there. Going on to another part, the last
+        // one goes back in first (quickly), and the next comes out when the eye gets to its part.
+        const id = systems[active].id;
+        const wanted = inside && far < 0.12 && into > 0.7 && devH[id] ? id : null;
+        if (calm) {
+          dev.of = wanted;
+          dev.rise = wanted ? 1 : 0;
+        } else if (dev.of !== wanted) {
+          dev.rise = Math.max(0, dev.rise - dt / 0.35);
+          if (dev.rise === 0) dev.of = wanted;
+        } else if (wanted) dev.rise = Math.min(1, dev.rise + dt / 1.1);
+        const up = ease(dev.rise);
+        const scale = (r.width / HOUSE.across) * Math.exp(eye.lz);
+        // (the house moves up and to the left as the device comes out, so that the part itself stays in view beside it)
+        const cx = r.left + r.width / 2 - NEAR.slide[0] * r.width * up;
+        const cy = r.top + r.height / 2 - NEAR.slide[1] * r.height * up;
+        // the window the house is seen through once the eye is inside: a little bigger than the box, but never under the
+        // header, nor (on a phone) over the words below
+        const pad = r.width * NEAR.pad * into;
+        const lim = plan.getBoundingClientRect();
+        win = [
+          Math.max(r.left - pad, span.phone ? lim.left : 16),
+          Math.max(r.top - pad, lim.top + (span.phone ? 4 : 84)),
+          Math.min(r.right + pad, lim.right),
+          Math.min(r.bottom + pad, lim.bottom - (span.phone ? 4 : 16)),
+        ];
+        // the device: its picture is hung so that the piece itself fills the window's bottom right corner. The house
+        // goes back into the plaster where it is (room), and the numbers under it are put away (box).
+        let room = null;
+        let box = null;
+        if (dev.of && dev.rise > 0) {
+          const d = DEVICES[dev.of];
+          const most = Math.min(win[2] - win[0], win[3] - win[1]) * NEAR.dev;
+          const side = Math.min(most / (d.box[2] - d.box[0]), most / (d.box[3] - d.box[1]));
+          const x = win[2] - 12 - d.box[2] * side;
+          const y = win[3] - 12 - d.box[3] * side;
+          out.reliefs.push({ handle: devH[dev.of], x, y, w: side, h: side, amp: 1.15 * (side / 800) * up, detail: 0.16, strength: up });
+          room = { handle: devH[dev.of], x, y, w: side, h: side, much: ease(clamp(dev.rise * 1.6)) };
+          if (dev.rise > 0.15) box = [x + d.box[0] * side - 12, y + d.box[1] * side - 12, x + d.box[2] * side + 12, y + d.box[3] * side + 12];
+        }
+        out.solids.push({
+          handle: solid,
+          x: cx,
+          y: cy,
+          scale,
+          turn: m,
+          focus: eye.f,
+          deep: HOUSE.deep * mix(1, NEAR.deep, into),
+          mid: HOUSE.out,
+          lens: eye.lens,
+          sink: ease(eye.cut) * into,
+          // (the eye is in front of the house, and to its right when the house is turned to the left)
+          cut: lines ? [lines[0], lines[1], HOUSE.parts[eye.cutOf].turn < 0 ? 1 : -1, 1] : null,
+          kerb: NEAR.kerb,
+          air: HOUSE.air,
+          spot: part.spot,
+          pink: ease(rise),
+          ground: HOUSE.ground,
+          frame: win,
+          hold: clamp(into * 5),
+          room,
+        });
+        // where a place in the model falls, from the middle of the box: [x, y, how near it is, how far from the eye]
+        const fall = (v) => {
+          const a = place(m, [v[0] - eye.f[0], v[1] - eye.f[1], v[2] - eye.f[2]]);
+          const w = 1 - eye.lens * a[2];
+          const s = scale / Math.max(w, 0.05);
+          return [a[0] * s, a[1] * s, a[2], w];
+        };
+        // the numbers ride above it, the nearer ones over the further, each on a stem that comes down to its part
+        systems.forEach((s, i) => {
+          const p = HOUSE.parts[s.id];
+          // (inside, where everything is drawn bigger, a number floats lower over its part: its stem stays short)
+          const a = fall([p.at[0], p.spot[1] + (p.at[1] - p.spot[1]) * mix(1, NEAR.stem, into), p.at[2]]);
+          const b = fall([p.at[0], p.spot[1], p.at[2]]);
+          const x = cx - r.left + a[0];
+          const y = cy - r.top + a[1];
+          const dx = b[0] - a[0];
+          const dy = b[1] - a[1];
+          // (inside, a number that has left the window is put away)
+          // (so is one that would sit on the "Whole house" button, in the window's top left corner)
+          // (and one that would stand on the device, or whose part is behind it)
+          const on = (px, py) => box && px > box[0] && px < box[2] && py > box[1] && py < box[3];
+          const under = (cx + a[0] < r.left + 150 && cy + a[1] < r.top + 12) || on(cx + a[0], cy + a[1]) || on(cx + b[0], cy + b[1]);
+          const seen = into < 0.02 || (!under && a[3] > 0.4 && cx + a[0] > win[0] + 18 && cx + a[0] < win[2] - 18 && cy + a[1] > win[1] + 18 && cy + a[1] < win[3] - 18);
+          // (a number that is put away is kept inside the window, with no stem: left where its part is, which at this
+          // size may be far off to one side, it would make the page wider than the screen, and a phone would then
+          // scroll sideways)
+          const px = seen ? x : clamp(x, win[0] - r.left, win[2] - r.left);
+          const py = seen ? y : clamp(y, win[1] - r.top, win[3] - r.top);
+          const sx = seen ? dx : 0;
+          const sy = seen ? dy : 0;
+          const sig = `${px.toFixed(1)} ${py.toFixed(1)} ${sx.toFixed(1)} ${sy.toFixed(1)} ${seen}`;
+          if (sig === sigs[i]) return;
+          sigs[i] = sig;
+          const st = spots[i].style;
+          st.translate = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
+          st.zIndex = String(50 + Math.round(a[2] * 20));
+          st.setProperty('--stem', `${Math.hypot(sx, sy).toFixed(1)}px`);
+          st.setProperty('--lean', `${Math.atan2(-sx, sy).toFixed(4)}rad`);
+          st.setProperty('--fx', `${sx.toFixed(1)}px`);
+          st.setProperty('--fy', `${sy.toFixed(1)}px`);
+          spots[i].classList.toggle('is-out', !seen);
+        });
+        // a little of the lamp where the stem of the part in hand comes down
+        const g = fall([part.at[0], part.spot[1], part.at[2]]);
+        out.glows.push([cx + g[0], cy + g[1], 24 * (1 + into), 0.35 * rise]);
+      } else {
+        const z = r.width / PW;
+        const cam = { fx: PLAN.x0, fy: PLAN.y0, ax: r.left, ay: r.top, z, cos: 1, sin: 0 };
+        out.lines.push({ handle: planH, cam, half: PLAN_LOOK.wide.map((m) => Math.max(m * z, 0.55)), cut: PLAN_LOOK.cut, dash: [4, 5, 4] });
+        // the part in hand is drawn on the plan in pink
+        out.lines.push({ handle: figH[active], cam, half: ONE.map((v) => v * Math.max(0.05 * z, 1.1)), cut: ONE.map((v) => v * 0.07), ink: ONE });
+        const s = systems[active];
+        out.glows.push([r.left + (s.at[0] - PLAN.x0) * z, r.top + (s.at[1] - PLAN.y0) * z, 20, 0.45 * rise]);
+      }
+      out.stands.push({ handle: gfx.whole, x: win[0] - 14, y: win[1] - 14, w: win[2] - win[0] + 28, h: win[3] - win[1] + 28, rise: ease(rise), flush: Math.sin(Math.PI * rise) * 0.6 });
+      if (!out.lamp) out.lamp = [win[0], win[1], win[2] - win[0], win[3] - win[1]];
+    } else if (inside) enter(false);
+    // the frames that wait for photographs: each comes out of the wall as it is reached
+    let any = false;
+    for (const f of frames) {
+      const fy = f.y - camY;
+      const on = fy < H * 0.86 && fy + f.h > H * 0.1;
+      f.rise = clamp(f.rise + (on ? dt / 0.9 : -dt / 0.6));
+      if (fy > H + 60 || fy + f.h < -60) continue;
+      any = true;
+      if (f.rise > 0) out.stands.push({ handle: gfx.whole, x: f.x - 26, y: fy - 26, w: f.w + 52, h: f.h + 52, rise: ease(f.rise), flush: Math.sin(Math.PI * f.rise) * 0.5 });
+    }
+    if (any && frameH) out.lines.push({ handle: frameH, cam: { fx: 0, fy: 0, ax: 0, ay: -camY, z: 1, cos: 1, sin: 0 }, half: [5, 1, 1.6, 0, 0, 0, 0, 0], cut: [0.26, -0.05, 0.12, 0, 0, 0, 0, 0] });
+    return out;
+  }
+
+  return { update };
 }

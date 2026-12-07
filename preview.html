@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- The preview has become the site's home page (index.html, written by scripts/build-home.mjs). This address is kept only
+     so that old links still arrive: it sends them on, with whatever they asked for (?detect, ?hold, ?s=1). It is not part of
+     the built site. -->
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Global Security Solutions</title>
+    <script>
+      location.replace('/' + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <p><a href="/">The preview is now the home page.</a></p>
+  </body>
+</html>

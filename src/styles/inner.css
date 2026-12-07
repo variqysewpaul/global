@@ -1,0 +1,352 @@
+/* The service and area pages: plain, fast documents in the look of the home page (the stone's colours, the same type, one pink),
+   each with a still picture of its sculpture. No animation code is loaded here. */
+:root {
+  --paper: #c1c1c1;
+  --soft: #3f3e3c;
+  --pink-ink: #960d52;
+  --pink-big: #be1a6c;
+  --line: rgba(21, 22, 26, 0.2);
+}
+html {
+  scrollbar-color: #8a8a8a #bfbfbf;
+}
+.hdr {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 40px);
+  padding: 0 var(--gut) 0 19px;
+  background: rgba(193, 193, 193, 0.88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.hdr__nav {
+  display: flex;
+  gap: clamp(12px, 2vw, 28px);
+  margin-left: clamp(0px, 3vw, 48px);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.hdr__nav a {
+  padding: 14px 0;
+}
+.hdr__end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 24px);
+}
+.hdr__tel {
+  padding: 12px 0;
+  font: 500 13px/1 var(--mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.hdr__quote {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--gut);
+}
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 22px 0 0;
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.crumbs li + li::before {
+  content: '/';
+  margin-right: 10px;
+  opacity: 0.6;
+}
+.crumbs li {
+  padding: 6px 0;
+}
+.crumbs [aria-current] {
+  color: var(--ink);
+}
+
+.hero {
+  display: grid;
+  gap: 28px 5vw;
+  align-items: center;
+  padding: clamp(28px, 5vw, 64px) 0 clamp(40px, 6vw, 80px);
+}
+.hero .kicker {
+  margin-bottom: 18px;
+}
+.hero .h1 {
+  font-size: clamp(38px, 4.6vw, 72px);
+}
+.hero .lead {
+  margin-top: 20px;
+  font-size: clamp(17px, 1.3vw, 20px);
+}
+.hero .cta {
+  margin-top: 28px;
+}
+.hero--plain .hero__copy {
+  max-width: 860px;
+}
+/* the still that goes with a page: a sculpture or the streets, in the plaster (its edges fade into the page), or the night map */
+.shot {
+  width: 100%;
+  max-width: 640px;
+  justify-self: center;
+  margin: 0;
+}
+.shot img {
+  width: 100%;
+  height: auto;
+}
+.shot--stone img {
+  -webkit-mask-image: radial-gradient(closest-side, #000 76%, transparent);
+  mask-image: radial-gradient(closest-side, #000 76%, transparent);
+}
+.shot--night img {
+  border: 1px solid rgba(21, 22, 26, 0.55);
+  box-shadow: 0 22px 44px -22px rgba(21, 22, 26, 0.6);
+}
+.shot--trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.shot figcaption {
+  margin-top: 10px;
+  font: 500 9.5px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.shot figcaption a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.block {
+  padding: clamp(32px, 5vw, 64px) 0;
+  border-top: 1px solid var(--line);
+}
+.block h2,
+.band h2 {
+  font: 400 clamp(28px, 3vw, 44px) / 1.05 var(--serif);
+  letter-spacing: -0.012em;
+}
+.block > p {
+  max-width: 44em;
+  margin-top: 16px;
+  color: var(--soft);
+}
+.ticks {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  max-width: 44em;
+}
+.ticks li {
+  padding-left: 26px;
+  background: linear-gradient(var(--pink), var(--pink)) 0 0.78em / 14px 1px no-repeat;
+}
+.steps {
+  display: grid;
+  gap: 0;
+  margin-top: 20px;
+  counter-reset: none;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.steps span {
+  padding-top: 6px;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--pink-ink);
+}
+.steps h3,
+.card h3 {
+  font: 400 24px/1.1 var(--serif);
+  letter-spacing: -0.01em;
+}
+.steps p,
+.card p {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.cards {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+}
+.card {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 22px 48px 22px 22px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--pink);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.card span {
+  position: absolute;
+  right: 20px;
+  top: 22px;
+  color: var(--pink-ink);
+  transition: transform 0.25s var(--ease);
+}
+@media (hover: hover) {
+  .card:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+  .card:hover span {
+    transform: translateX(4px);
+  }
+}
+.band {
+  margin: clamp(24px, 4vw, 48px) 0 clamp(48px, 7vw, 96px);
+  padding: clamp(28px, 5vw, 56px);
+  background: var(--ink);
+  color: var(--paper);
+}
+.band p:not(.cta) {
+  margin-top: 12px;
+  color: color-mix(in srgb, var(--paper) 72%, transparent);
+}
+.band .cta {
+  margin-top: 24px;
+}
+.band .btn--line {
+  border-color: var(--paper);
+}
+.band .btn--pink {
+  background: var(--pink-big);
+}
+@media (hover: hover) {
+  .band .btn:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+}
+
+.foot {
+  border-top: 1px solid var(--line);
+  padding: clamp(32px, 5vw, 56px) var(--gut) 24px;
+  font-size: 14px;
+}
+.foot__grid {
+  display: grid;
+  gap: 28px 5vw;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.foot__name {
+  font: 400 26px/1.1 var(--serif);
+  margin-bottom: 10px;
+}
+.foot address {
+  font-style: normal;
+  line-height: 1.8;
+  color: var(--soft);
+}
+.foot address a,
+.foot ul a {
+  display: inline-block;
+  padding: 3px 0;
+  color: var(--ink);
+}
+.foot__h {
+  margin-bottom: 8px;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.foot__bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1240px;
+  margin: 32px auto 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.foot__bar a {
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: 1.05fr 1fr;
+  }
+  .hero--plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .foot__grid {
+    grid-template-columns: 1.4fr 1.2fr 1fr;
+  }
+}
+@media (max-width: 899px) {
+  :root {
+    --bar: 60px;
+  }
+  .hdr {
+    padding-left: 14px;
+    gap: 10px;
+  }
+  .hdr__quote {
+    display: none;
+  }
+  .hdr__nav {
+    margin-left: auto;
+  }
+  .hdr__end {
+    margin-left: 0;
+  }
+  .brand__mark {
+    width: 28px;
+    height: 37px;
+  }
+  .brand__word {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .hdr__tel {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

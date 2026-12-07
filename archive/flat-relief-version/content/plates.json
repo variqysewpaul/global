@@ -1,0 +1,92 @@
+{
+ "elevation": [
+  1240,
+  650,
+  0,
+  "A house behind a boundary wall and a sliding gate, carved in relief, with the camera, the alarm, the wall-top beams and the gate motor in pink"
+ ],
+ "alarm": [
+  520,
+  400,
+  0,
+  "An alarm keypad, a motion sensor, a door contact and a siren, carved in relief"
+ ],
+ "gate": [
+  520,
+  400,
+  0,
+  "A sliding gate with its motor, rack and pinion, carved in relief"
+ ],
+ "cctv": [
+  520,
+  400,
+  0,
+  "A wall-mounted camera, its field of view and the picture it sends, carved in relief"
+ ],
+ "hardware": [
+  520,
+  400,
+  0,
+  "Security parts laid out in relief: a remote, a battery, a circuit board, a sensor and fixings"
+ ],
+ "control-room": [
+  520,
+  400,
+  0,
+  "A control room desk with three monitors and a clock, carved in relief"
+ ],
+ "armed-response": [
+  520,
+  400,
+  0,
+  "The response vehicle, side on, carved in relief with its livery in pink"
+ ],
+ "site-plan": [
+  900,
+  700,
+  0,
+  "A property seen from above, as a model: cameras, beams, the gate motor and the alarm panel in pink"
+ ],
+ "street": [
+  2400,
+  560,
+  0,
+  "A street of walled houses at night, lit by street lamps"
+ ],
+ "vehicle": [
+  420,
+  150,
+  0,
+  "The response vehicle"
+ ],
+ "home": [
+  340,
+  240,
+  0,
+  "A house behind a wall and gate, carved in relief"
+ ],
+ "business": [
+  340,
+  240,
+  0,
+  "A shop front with a camera, carved in relief"
+ ],
+ "complex": [
+  340,
+  240,
+  0,
+  "A complex entrance with a guard house and a boom, carved in relief"
+ ],
+ "coverage": [
+  600,
+  600,
+  0,
+  "Rings spreading from Newcastle Central to the Amajuba District and KwaZulu-Natal"
+ ],
+ "globe": [
+  520,
+  520,
+  0,
+  "The globe from the Global Security Solutions logo, in pink"
+ ]
+}
