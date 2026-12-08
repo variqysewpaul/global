@@ -80,7 +80,7 @@ export const WALK = {
     cctv: { eye: [0.56, 0.18, 0.82], look: [0.76, 0.21, 0.4] }, // by the gate, looking back at the garage's corner
     beams: { eye: [-0.22, 0.19, 0.97], look: [-0.42, 0.13, 0.6] }, // in the front garden, facing the lounge's windows
     motion: { eye: [-0.24, 0.18, 0.52], look: [-0.5, 0.12, 0.22] }, // in the lounge, across from the couch
-    smoke: { eye: [-0.08, 0.18, -0.06], look: [-0.22, 0.12, -0.3] }, // in the kitchen
+    smoke: { eye: [-0.1, 0.185, 0.05], look: [-0.21, 0.12, -0.32] }, // where the passage opens into the kitchen (closer, the island filled the view)
     panel: { eye: [-0.5, 0.18, 0.5], look: [-0.19, 0.14, 0.3] }, // from the lounge, facing the wall it shares with the passage (the passage itself is roofed over in the model)
     recorder: { eye: [0.08, 0.18, 0.4], look: [0.22, 0.1, 0.14] }, // in the study, behind the desk
     panic: { eye: [0.08, 0.18, -0.02], look: [0.2, 0.1, -0.28] }, // in the bedroom, by the door

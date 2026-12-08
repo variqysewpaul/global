@@ -30,3 +30,6 @@ archive/**/manifest.json
 
 # development render snapshots
 .snaps/
+
+# Python bytecode (tools/*.py imports bake-model.py)
+__pycache__/

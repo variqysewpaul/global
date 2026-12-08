@@ -389,6 +389,186 @@ void main() {
 }
 `;
 
+// —— the house in colour (7 Dec 2026) ——
+// Once the eye walks into the house, it is drawn a second time in colour, on top of the plaster: real materials, the sun
+// with its shadows, the sky's soft light and a colour grade, faded in as the eye goes in. Its own buffers: a shadow map
+// (the house seen from the sun, made once), and a multisampled picture that is then laid on the screen through the same
+// soft-edged window the plaster house has.
+//   materials  by number, as tools/bake-house.py's MATS (the fourth number of aOct): MATERIALS below, in the same order
+// the model, seen from the sun: only how far each place is from it
+const SUN_VS = `${HEAD}
+uniform mat4 uSun;
+uniform float uExt;
+in vec3 aPos;
+void main() { gl_Position = uSun * vec4(aPos * uExt, 1.0); }
+`;
+const SUN_FS = `${HEAD}
+out vec4 o;
+void main() { o = vec4(1.0); }
+`;
+const COLOUR_VS = `${HEAD}
+uniform vec2 uView;
+uniform float uPx;
+uniform vec2 uOrigin;
+uniform float uScale;
+uniform float uExt;
+uniform mat3 uTurn;
+uniform vec3 uFocus;
+uniform float uLens;
+uniform mat4 uSun;
+in vec3 aPos;
+in vec4 aOct;
+out vec3 vAt;
+out vec3 vN;
+out float vAir;
+flat out float vMat; // (flat: a material is never blended across a triangle)
+out vec4 vSun;
+out float vW;
+void main() {
+  vAt = aPos * uExt;
+  vec3 p = uTurn * (vAt - uFocus);
+  vec3 n = vec3(aOct.xy, 1.0 - abs(aOct.x) - abs(aOct.y));
+  float t = max(-n.z, 0.0);
+  n.x += n.x >= 0.0 ? -t : t;
+  n.y += n.y >= 0.0 ? -t : t;
+  vN = normalize(n);
+  vAir = aOct.z;
+  vMat = aOct.w * 127.0;
+  vSun = uSun * vec4(vAt, 1.0);
+  // the same eye as the plaster house's (SOLID_VS); depth is how near the place is, in the model's units
+  float w = 1.0 - uLens * p.z;
+  vW = w;
+  vec2 c = uOrigin * uPx / uView * 2.0 - 1.0;
+  vec2 d = p.xy * uScale * uPx / uView * 2.0;
+  gl_Position = vec4(c.x * w + d.x, -(c.y * w + d.y), clamp(p.z * 0.3, -0.99, 0.99) * w, w);
+}
+`;
+const COLOUR_FS = `${HEAD}
+uniform vec3 uCol[24];
+uniform vec3 uL;
+uniform highp sampler2DShadow uShadow;
+uniform float uShadowPx;
+uniform vec4 uSpot;
+uniform float uPink;
+uniform vec3 uPinkCol;
+in vec3 vAt;
+in vec3 vN;
+in float vAir;
+flat in float vMat;
+in vec4 vSun;
+in float vW;
+out vec4 o;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float grout(vec2 p, float size, float line) {
+  vec2 g = abs(fract(p / size + 0.5) - 0.5) * size;
+  return smoothstep(line * 0.5, line, min(g.x, g.y));
+}
+void main() {
+  // (nearer than this the eye would be inside the thing)
+  if (vW < 0.3) discard;
+  int m = int(vMat + 0.5);
+  vec3 base = uCol[m];
+  vec3 n = normalize(vN);
+  bool up = n.y > 0.7;
+  vec2 fl = vAt.xz;
+  float rough = 1.0;
+  if (m == 2 && up) {
+    // oak boards: 0.012 wide (about 15 cm), each its own tone, with grain along it and short joints at their ends
+    float row = floor(fl.y / 0.012);
+    float len = fl.x + hash(vec2(row, 3.0)) * 0.2;
+    float plank = floor(len / 0.11);
+    base *= 0.86 + 0.24 * hash(vec2(row, plank));
+    base *= 0.92 + 0.12 * noise(vec2(len * 220.0, fl.y * 1800.0));
+    base *= mix(0.72, 1.0, grout(vec2(len, fl.y), 0.11, 0.0006) * smoothstep(0.0, 0.0007, abs(fract(fl.y / 0.012) - 0.0) * 0.012));
+  } else if ((m == 3 || m == 4) && up) {
+    float size = m == 3 ? 0.032 : 0.016;
+    base *= 0.95 + 0.07 * hash(floor(fl / size));
+    base *= mix(0.7, 1.0, grout(fl, size, 0.0008));
+  } else if (m == 6 && up) {
+    vec2 q = fl / vec2(0.024, 0.012);
+    q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
+    base *= 0.9 + 0.14 * hash(floor(q));
+    base *= mix(0.78, 1.0, grout(q * vec2(0.024, 0.012), 0.012, 0.0006));
+  } else if (m == 7) {
+    float g = noise(fl * 180.0) * 0.6 + noise(fl * 900.0) * 0.4;
+    base *= 0.78 + 0.4 * g;
+    rough = 1.0;
+  } else if (m == 0 || m == 1 || m == 11) {
+    base *= 0.97 + 0.05 * noise(vAt.xy * 900.0 + vAt.zy * 900.0);
+  } else if (m == 18) {
+    base *= 0.7 + 0.55 * noise(vAt.xz * 400.0 + vAt.y * 300.0);
+  }
+  // the sun, with its shadows (a small soft filter over the shadow map)
+  vec3 sp = vSun.xyz / vSun.w * 0.5 + 0.5;
+  float bias = 0.0015 + 0.004 * (1.0 - max(dot(n, uL), 0.0));
+  float sh = 0.0;
+  for (int i = -1; i <= 1; i++)
+    for (int j = -1; j <= 1; j++) sh += texture(uShadow, vec3(sp.xy + vec2(i, j) * uShadowPx * 1.2, sp.z - bias));
+  sh /= 9.0;
+  float sun = max(dot(n, uL), 0.0) * sh;
+  // the sky: brighter from above, a warm bounce from below, less of it where little of the sky is seen
+  vec3 sky = mix(vec3(0.30, 0.27, 0.24), vec3(0.55, 0.62, 0.74), n.y * 0.5 + 0.5);
+  float ao = mix(0.22, 1.0, vAir * vAir);
+  vec3 col = base * (vec3(1.0, 0.88, 0.72) * 2.5 * sun + sky * 1.0 * ao);
+  // the part in hand stays picked out in the brand's pink, as on the plaster
+  float pink = uSpot.w > 0.0 ? 1.0 - smoothstep(uSpot.w * 0.5, uSpot.w, distance(vAt, uSpot.xyz)) : 0.0;
+  pink *= smoothstep(0.055, 0.075, vAt.y) * uPink;
+  // (a tint that keeps the thing's own light and shade, not a coat of paint)
+  col = mix(col, col * 0.35 + uPinkCol * (0.25 + 0.5 * sun + 0.35 * ao), pink * 0.42);
+  // the grade: exposure, a filmic curve, cooler shadows and warmer lights, a little less colour
+  col *= 0.95;
+  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(vec3(lum), col, 0.9);
+  col += mix(vec3(-0.01, 0.0, 0.025), vec3(0.025, 0.01, -0.02), smoothstep(0.1, 0.8, lum));
+  o = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+}
+`;
+// the colour picture laid on the screen: through the house's soft-edged window, round the device that has come out of
+// the plaster (as SOLID_FS), with the sky behind it and a little darkening at the window's edges
+const LAY_FS = `${HEAD}
+uniform sampler2D uPic;
+uniform vec2 uView;
+uniform float uDpr;
+uniform vec4 uFrame;
+uniform vec3 uEdge;
+uniform float uAlpha;
+uniform sampler2D uRoomForm;
+uniform vec4 uRoom;
+uniform float uRoomFor;
+out vec4 o;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uView;
+  vec4 c = texture(uPic, uv);
+  vec2 px = vec2(gl_FragCoord.x, uView.y - gl_FragCoord.y) / uDpr;
+  vec2 q = abs(px - (uFrame.xy + uFrame.zw) * 0.5) - (uFrame.zw - uFrame.xy) * 0.5 + uEdge.z;
+  float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uEdge.z;
+  float keep = smoothstep(0.0, uEdge.x, -sd);
+  if (uRoomFor > 0.0) {
+    vec2 r = (px - uRoom.xy) / uRoom.zw;
+    vec2 soft = clamp(30.0 / uRoom.zw, 0.03, 0.3);
+    vec2 e = smoothstep(-soft, soft, r) * smoothstep(-soft, soft, 1.0 - r);
+    vec2 at = clamp(r, 0.0, 1.0);
+    float wide = clamp(log2(float(textureSize(uRoomForm, 0).x) * 34.0 / uRoom.z), 6.6, 8.3);
+    float there = max(smoothstep(0.02, 0.42, textureLod(uRoomForm, at, wide).b), smoothstep(0.05, 0.6, textureLod(uRoomForm, at, wide - 2.1).b));
+    keep *= 1.0 - there * e.x * e.y * uRoomFor;
+  }
+  // (the sky over the open rooms: pale, a little warmer low down)
+  float t = clamp((px.y - uFrame.y) / max(uFrame.w - uFrame.y, 1.0), 0.0, 1.0);
+  vec3 sky = mix(vec3(0.80, 0.84, 0.88), vec3(0.93, 0.91, 0.87), t);
+  vec3 col = mix(sky, c.rgb / max(c.a, 1e-4), c.a);
+  // a soft darkening towards the window's edges
+  vec2 mid = (px - (uFrame.xy + uFrame.zw) * 0.5) / max((uFrame.zw - uFrame.xy) * 0.5, vec2(1.0));
+  col *= 1.0 - 0.22 * smoothstep(0.55, 1.25, length(mid));
+  o = vec4(col, keep * uAlpha);
+}
+`;
+
 // a piece that comes as two pictures: its shading, and its form (r how far it stands out, g where it is pink, b where the
 // pictures have anything to say). uRect is where it hangs, in CSS pixels.
 const RELIEF_VS = `${HEAD}
@@ -907,6 +1087,9 @@ export function createRenderer(canvas, { quality = 1 } = {}) {
   const blur = program(SCREEN_VS, BLUR_FS);
   const trailProg = program(SCREEN_VS, TRAIL_FS);
   const light = program(SCREEN_VS, LIGHT_FS);
+  const sunProg = program(SUN_VS, SUN_FS);
+  const colour = program(COLOUR_VS, COLOUR_FS);
+  const lay = program(SCREEN_VS, LAY_FS);
 
   const tri = gl.createVertexArray();
   gl.bindVertexArray(tri);
@@ -914,7 +1097,7 @@ export function createRenderer(canvas, { quality = 1 } = {}) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  for (const pr of [blur, trailProg, light]) gl.bindAttribLocation(pr.p, 0, 'aPos');
+  for (const pr of [blur, trailProg, light, lay]) gl.bindAttribLocation(pr.p, 0, 'aPos');
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -1072,6 +1255,7 @@ export function createRenderer(canvas, { quality = 1 } = {}) {
 
   // start a frame: everything drawn after this goes into the height buffer
   function begin() {
+    inColour.length = 0;
     gl.bindFramebuffer(gl.FRAMEBUFFER, raw.fb);
     gl.viewport(0, 0, raw.w, raw.h);
     gl.clearColor(0, 0, 0, 0);
@@ -1204,11 +1388,31 @@ export function createRenderer(canvas, { quality = 1 } = {}) {
     const idx = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
+    // (the same buffers, read by the colour pass's two programs: GSH3 models only, which have materials)
+    const also = (prog) => {
+      const v = gl.createVertexArray();
+      gl.bindVertexArray(v);
+      for (const [buf, name, size, type] of [[bufs[0], 'aPos', 3, gl.SHORT], [bufs[1], 'aOct', 4, gl.BYTE]]) {
+        const loc = gl.getAttribLocation(prog.p, name);
+        if (loc < 0) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, type, true, 0, 0);
+      }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
+      return v;
+    };
+    const coloured = m.nor.some((v, i) => i % 4 === 3 && v !== 0);
+    const vSun = coloured ? also(sunProg) : null;
+    const vCol = coloured ? also(colour) : null;
     gl.bindVertexArray(null);
-    return { vao, bufs: [...bufs, idx], n: m.idx.length, ext: m.ext };
+    return { vao, vSun, vCol, coloured, bufs: [...bufs, idx], n: m.idx.length, ext: m.ext, shadow: null };
   }
   function freeSolid(handle) {
     gl.deleteVertexArray(handle.vao);
+    if (handle.vSun) gl.deleteVertexArray(handle.vSun);
+    if (handle.vCol) gl.deleteVertexArray(handle.vCol);
+    if (handle.shadow) (gl.deleteTexture(handle.shadow.tex), gl.deleteFramebuffer(handle.shadow.fb));
     handle.bufs.forEach((b) => gl.deleteBuffer(b));
   }
   // Draw it after the lines and before any light (a glow, a field): it is joined to what is there by height.
@@ -1231,8 +1435,10 @@ export function createRenderer(canvas, { quality = 1 } = {}) {
   //            and how much room the model makes for it (0 to 1): there the model goes back into the plaster
   function drawSolid(
     handle,
-    { x, y, scale, turn, focus = [0, 0, 0], deep = 0.62, mid = 0.8, lens = 0, sink = 0, cut = null, kerb = 0.01, shade = 0.44, back = 0.12, lift = 0, air = 0.7, spot = null, pink = 1, ground = 0, wash = 0.3, frame = null, hold = 0, edge = 64, corner = 36, room = null },
+    { x, y, scale, turn, focus = [0, 0, 0], deep = 0.62, mid = 0.8, lens = 0, sink = 0, cut = null, kerb = 0.01, shade = 0.44, back = 0.12, lift = 0, air = 0.7, spot = null, pink = 1, ground = 0, wash = 0.3, frame = null, hold = 0, edge = 64, corner = 36, room = null, colour = 0 },
   ) {
+    // (colour: how much of the house in colour is laid over it, after the wall is lit: see end)
+    if (colour > 0.002 && handle.coloured && frame) inColour.push({ handle, x, y, scale, turn, focus, lens, spot, pink, frame, edge, corner, room, colour });
     gl.useProgram(solid.p);
     // (a sampler must always have a picture to read, used or not: the wall's grain stands in when no room is wanted)
     bind(solid, 'uRoomForm', 0, room ? room.handle.form : noise);
@@ -1475,6 +1681,157 @@ export function createRenderer(canvas, { quality = 1 } = {}) {
   //              says: where each hangs (CSS px), how far it has risen (0 to 1), how strongly its rising edge is flushed
   //              pink, and the middle it rises from ([x, y] as parts of its square; the middle of the square if left out),
   //      sense: [how pink the crest of a radio wave is by day, 0, 0, 0] }
+  // —— the house in colour ——
+  const inColour = [];
+  // the sun: where it is, from the model's own middle (high, from the front left), and the shadow map's size
+  const SUN = (() => {
+    const l = [-0.42, 1.0, 0.55];
+    const k = Math.hypot(...l);
+    return l.map((v) => v / k);
+  })();
+  const SHADOW = 2048;
+  // the materials (tools/bake-house.py MATS), as sRGB; turned to light (linear) here
+  const MATERIALS = [
+    [236, 229, 216], [241, 236, 226], [168, 122, 80], [206, 204, 198], [232, 235, 236], [150, 148, 142],
+    [182, 172, 156], [92, 128, 66], [104, 70, 46], [118, 120, 124], [46, 48, 52], [214, 207, 194],
+    [62, 64, 68], [92, 108, 124], [236, 228, 212], [156, 112, 74], [214, 208, 198], [244, 244, 240],
+    [70, 108, 54], [196, 194, 190], [84, 62, 44], [112, 124, 112],
+  ];
+  const matLinear = new Float32Array(24 * 3);
+  MATERIALS.forEach((c, i) => c.forEach((v, k) => (matLinear[i * 3 + k] = Math.pow(v / 255, 2.2))));
+  // the sun's matrix: the model seen straight along the light, everything within 1.5 of its middle
+  const sunMatrix = (() => {
+    const f = SUN.map((v) => -v); // the way the light goes
+    let r = [f[1], -f[0], 0]; // f x (0, 0, 1)
+    const rk = Math.hypot(...r);
+    r = r.map((v) => v / rk);
+    const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const R = 1.5;
+    // (column-major, for uniformMatrix4fv: x along r, y along u, depth along f, from -R to R)
+    return new Float32Array([
+      r[0] / R, u[0] / R, f[0] / R, 0,
+      r[1] / R, u[1] / R, f[1] / R, 0,
+      r[2] / R, u[2] / R, f[2] / R, 0,
+      0, 0, 0, 1,
+    ]);
+  })();
+  function shadowOf(handle) {
+    if (handle.shadow) return handle.shadow;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW, SHADOW);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0);
+    gl.viewport(0, 0, SHADOW, SHADOW);
+    gl.clearDepth(1);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.depthMask(true);
+    gl.colorMask(false, false, false, false);
+    gl.useProgram(sunProg.p);
+    gl.uniformMatrix4fv(sunProg.u.uSun, false, sunMatrix);
+    gl.uniform1f(sunProg.u.uExt, handle.ext);
+    gl.bindVertexArray(handle.vSun);
+    gl.drawElements(gl.TRIANGLES, handle.n, gl.UNSIGNED_INT, 0);
+    gl.bindVertexArray(null);
+    gl.colorMask(true, true, true, true);
+    gl.disable(gl.DEPTH_TEST);
+    handle.shadow = { tex, fb };
+    return handle.shadow;
+  }
+  // the multisampled picture the house in colour is drawn into, and the plain one it is resolved into
+  let pic = null;
+  function picture(w, h) {
+    if (pic && pic.w === w && pic.h === h) return pic;
+    if (pic) {
+      gl.deleteRenderbuffer(pic.ms);
+      gl.deleteRenderbuffer(pic.msDepth);
+      gl.deleteFramebuffer(pic.msFb);
+      free(pic.out);
+    }
+    const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0);
+    const ms = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, ms);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, w, h);
+    const msDepth = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, msDepth);
+    gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, w, h);
+    const msFb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, msFb);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, ms);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, msDepth);
+    pic = { w, h, ms, msDepth, msFb, out: target(w, h, 'plain') };
+    return pic;
+  }
+  function drawColour(c) {
+    const sh = shadowOf(c.handle);
+    const W = canvas.width;
+    const H = canvas.height;
+    const pc = picture(W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, pc.msFb);
+    gl.viewport(0, 0, W, H);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clearDepth(0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearDepth(1);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.GREATER);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.useProgram(colour.p);
+    const u = colour.u;
+    gl.uniform2f(u.uView, W, H);
+    gl.uniform1f(u.uPx, f.dpr);
+    gl.uniform2f(u.uOrigin, c.x, c.y);
+    gl.uniform1f(u.uScale, c.scale);
+    gl.uniform1f(u.uExt, c.handle.ext);
+    gl.uniformMatrix3fv(u.uTurn, true, c.turn);
+    gl.uniform3f(u.uFocus, c.focus[0], c.focus[1], c.focus[2]);
+    gl.uniform1f(u.uLens, c.lens);
+    gl.uniformMatrix4fv(u.uSun, false, sunMatrix);
+    gl.uniform3fv(u.uCol, matLinear);
+    gl.uniform3f(u.uL, SUN[0], SUN[1], SUN[2]);
+    gl.uniform1f(u.uShadowPx, 1 / SHADOW);
+    gl.uniform4fv(u.uSpot, c.spot || [0, 0, 0, 0]);
+    gl.uniform1f(u.uPink, c.pink);
+    gl.uniform3f(u.uPinkCol, 0.78, 0.04, 0.24);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sh.tex);
+    gl.uniform1i(u.uShadow, 0);
+    gl.bindVertexArray(c.handle.vCol);
+    gl.drawElements(gl.TRIANGLES, c.handle.n, gl.UNSIGNED_INT, 0);
+    gl.bindVertexArray(null);
+    gl.disable(gl.DEPTH_TEST);
+    // resolve, then lay it on the screen
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, pc.msFb);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, pc.out.fb);
+    gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    pass(lay, null, W, H);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    bind(lay, 'uPic', 0, pc.out.tex);
+    bind(lay, 'uRoomForm', 1, c.room ? c.room.handle.form : noise);
+    gl.uniform2f(lay.u.uView, W, H);
+    gl.uniform1f(lay.u.uDpr, f.dpr);
+    gl.uniform4fv(lay.u.uFrame, c.frame);
+    gl.uniform3f(lay.u.uEdge, c.edge, 1, c.corner);
+    gl.uniform1f(lay.u.uAlpha, c.colour);
+    gl.uniform4f(lay.u.uRoom, c.room ? c.room.x : 0, c.room ? c.room.y : 0, c.room ? c.room.w : 1, c.room ? c.room.h : 1);
+    gl.uniform1f(lay.u.uRoomFor, c.room ? c.room.much : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
+  }
+
   function end(o) {
     const b = 0.6 * f.px;
     blurPass(raw, softB, b, 0);
@@ -1538,6 +1895,7 @@ export function createRenderer(canvas, { quality = 1 } = {}) {
     gl.uniform4fv(light.u.uWave, waveData);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
+    for (const c of inColour) drawColour(c);
   }
 
   return { gl, addPlate, addMesh, freeMesh, addSolid, freeSolid, addRelief, addLines, freeLines, whole, resize, begin, drawPlate, drawMesh, drawSolid, drawRelief, drawFan, drawGlow, drawLines, end, frame: f, float };

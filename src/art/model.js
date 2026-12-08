@@ -2,9 +2,10 @@
 // Hands back what the wall's addSolid takes: { pos, nor, idx, ext } and, for whoever places it, how tall it is (top) and
 // how far its furthest corner is from the upright line through its middle (radius).
 //   pos  three numbers a corner; nor four a corner: the two halves of its normal, how much of the sky it sees (0 to 127),
-//        and nothing
+//        and its material (GSH3: tools/bake-house.py's MATS; 0 in the older layouts)
 const GSH1 = 0x31485347; // the first layout: no sky
 const GSH2 = 0x32485347;
+const GSH3 = 0x33485347; // GSH2 with a material for each corner (tools/bake-house.py)
 
 // cut: { longest, above } has the long triangles of its upright faces cut short as well (see refine)
 export async function loadModel(url, cut = null) {
@@ -17,12 +18,13 @@ export async function loadModel(url, cut = null) {
 export function readModel(buf) {
   const dv = new DataView(buf);
   const kind = buf.byteLength < 32 ? 0 : dv.getUint32(0, true);
-  if (kind !== GSH1 && kind !== GSH2) throw new Error('model: not one of ours');
-  const sky = kind === GSH2;
+  if (kind !== GSH1 && kind !== GSH2 && kind !== GSH3) throw new Error('model: not one of ours');
+  const sky = kind !== GSH1;
+  const mats = kind === GSH3;
   const nv = dv.getUint32(4, true);
   const nt = dv.getUint32(8, true);
   const nb = dv.getUint32(12, true);
-  const each = sky ? 9 : 8; // bytes a corner
+  const each = mats ? 10 : sky ? 9 : 8; // bytes a corner
   if (32 + nv * each + nb > buf.byteLength) throw new Error('model: cut short');
 
   // corners: all the x, then the y, then the z, each a step from the one before
@@ -36,12 +38,13 @@ export function readModel(buf) {
     }
   }
   // normals: all the first halves, then all the second; then (with sky) how much of the sky each corner sees
-  const planes = new Int8Array(buf, 32 + nv * 6, nv * (sky ? 3 : 2));
+  const planes = new Int8Array(buf, 32 + nv * 6, nv * (each - 6));
   const nor = new Int8Array(nv * 4);
   for (let i = 0; i < nv; i++) {
     nor[i * 4] = planes[i];
     nor[i * 4 + 1] = planes[nv + i];
     nor[i * 4 + 2] = sky ? planes[nv * 2 + i] : 127;
+    nor[i * 4 + 3] = mats ? planes[nv * 3 + i] : 0;
   }
   // triangles: how far back from the newest corner yet used each corner is (0: the next new one)
   const bytes = new Uint8Array(buf, 32 + nv * each, nb);
@@ -149,5 +152,5 @@ function between(nor, a, b) {
     ox = fx;
     oy = fy;
   }
-  nor.push(Math.round(ox * 127), Math.round(oy * 127), Math.round((nor[a * 4 + 2] + nor[b * 4 + 2]) / 2), 0);
+  nor.push(Math.round(ox * 127), Math.round(oy * 127), Math.round((nor[a * 4 + 2] + nor[b * 4 + 2]) / 2), nor[a * 4 + 3]);
 }

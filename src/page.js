@@ -115,7 +115,7 @@ export function createPage(gfx, { calm = false } = {}) {
   // A number that is pressed takes it inside (enter): it travels to that part and comes down to it, and from then on it
   // goes from part to part as the page is read, until "Whole house" is pressed (or Escape), or this part of the page is left.
   const NEAR = HOUSE.near;
-  const eye = { f: [...HOUSE.rest], yaw: HOUSE.parts[systems[0].id].yaw, tilt: HOUSE.tilt, lz: 0, lens: 0, cut: 0, cutOf: null };
+  const eye = { f: [...HOUSE.rest], yaw: HOUSE.parts[systems[0].id].yaw, tilt: HOUSE.tilt, lz: 0, lens: 0, cut: 0, cutOf: null, col: 0 };
   const sigs = []; // where each number and its stem were last put
   let inside = false;
   let fine = null; // the same house with all of its detail: asked for when a visitor first shows an interest (not on a phone)
@@ -324,6 +324,10 @@ export function createPage(gfx, { calm = false } = {}) {
         const lensAim = stop ? Math.exp(mix(Math.log(stop.lens), Math.log(L.lens), lift)) : 0;
         eye.lens = eye.lens <= 0.01 || lensAim === 0 ? eye.lens + (lensAim - eye.lens) * k : Math.exp(Math.log(eye.lens) + (Math.log(lensAim) - Math.log(eye.lens)) * k);
         const into = clamp(eye.lz / Math.log(NEAR.zoom)); // how far in it is: 0 the whole house, 1 inside
+        // the house in colour (gl.js, drawSolid's colour): it comes in as the eye walks in, and goes as it leaves. While
+        // the eye is still high over the walls, on its way to the next room, it keeps a little of it.
+        eye.col = calm ? (inside ? 1 : 0) : eye.col + ((inside ? 1 : 0) - eye.col) * Math.min(1, dt * 1.4);
+        const colour = ease(eye.col) * clamp((into - 0.25) / 0.45) * mix(1, 0.75, lift);
         const sway = calm ? 0 : HOUSE.sway * (1 - 0.6 * into) * Math.sin(now / 2600);
         // (the turn takes the short way round)
         let yawAim = stop ? stop.yaw : part.yaw;
@@ -403,6 +407,7 @@ export function createPage(gfx, { calm = false } = {}) {
           frame: win,
           hold: clamp(into * 5),
           room,
+          colour,
         });
         // where a place in the model falls, from the middle of the box: [x, y, how near it is, how far from the eye]
         const fall = (v) => {

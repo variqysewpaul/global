@@ -1,0 +1,59 @@
+{
+  "_about": [
+    "The house's clean shell, room by room (7 Dec 2026). tools/bake-house.py builds the ground, the floors, the walls with their doors and windows, and the doors themselves from this, and keeps everything else (furniture, gates, boundary wall, tree) from the Higgsfield model, smoothed.",
+    "Units are the model's own (src/art/house.js): x right, y up, z towards the street; the plot is 1.75 by 2, the ground and floors are at 0.051, a metre is about 0.08. Traced from the model's own walls on 7 Dec 2026 (top view and wall elevations).",
+    "walls: [axis, at, from, to, thickness, material]: axis x runs along x at z = at; axis z runs along z at x = at. openings: [wall index, from, to, sill, head, kind]: kind door (a leaf in it), opening (nothing in it), window (a frame and glazing bars), garage (a roller door)."
+  ],
+  "floor": 0.051,
+  "top": 0.255,
+  "plot": [-0.873, 0.873, -1.0, 1.0],
+  "walls": [
+    ["x", -0.419, -0.682, 0.385, 0.038, "outside"],
+    ["z", -0.662, -0.438, 0.626, 0.040, "outside"],
+    ["x", 0.607, -0.682, -0.155, 0.038, "outside"],
+    ["z", -0.174, 0.030, 0.626, 0.038, "outside"],
+    ["x", 0.454, -0.193, 0.385, 0.040, "outside"],
+    ["z", 0.365, -0.438, 0.474, 0.040, "outside"],
+    ["z", -0.327, -0.400, -0.120, 0.030, "inside"],
+    ["x", -0.138, -0.645, -0.312, 0.030, "inside"],
+    ["z", -0.019, -0.400, 0.062, 0.034, "inside"],
+    ["x", 0.045, -0.036, 0.347, 0.030, "inside"],
+    ["z", 0.009, 0.062, 0.437, 0.034, "inside"],
+    ["x", -0.213, 0.385, 0.780, 0.038, "outside"],
+    ["z", 0.760, -0.232, 0.386, 0.038, "outside"],
+    ["x", 0.367, 0.385, 0.780, 0.042, "outside"]
+  ],
+  "openings": [
+    [3, 0.070, 0.135, 0.0, 0.205, "opening"],
+    [4, -0.155, -0.030, 0.0, 0.210, "door"],
+    [4, 0.110, 0.250, 0.125, 0.235, "window"],
+    [5, -0.320, -0.170, 0.130, 0.235, "window"],
+    [5, 0.260, 0.320, 0.0, 0.205, "door"],
+    [7, -0.430, -0.350, 0.0, 0.205, "door"],
+    [9, 0.005, 0.075, 0.0, 0.205, "door"],
+    [10, 0.068, 0.130, 0.0, 0.205, "door"],
+    [0, -0.560, -0.480, 0.150, 0.235, "window"],
+    [0, -0.260, -0.080, 0.150, 0.235, "window"],
+    [2, -0.565, -0.475, 0.110, 0.235, "window"],
+    [2, -0.360, -0.270, 0.110, 0.235, "window"],
+    [13, 0.430, 0.720, 0.0, 0.215, "garage"]
+  ],
+  "_rooms": "floors: [name, x0, x1, z0, z1, material]. Later ones are laid over earlier ones.",
+  "rooms": [
+    ["lounge", -0.662, -0.174, 0.030, 0.607, "wood"],
+    ["lounge-back", -0.662, -0.327, -0.138, 0.030, "wood"],
+    ["kitchen", -0.327, -0.019, -0.419, 0.030, "tile"],
+    ["bathroom", -0.662, -0.327, -0.419, -0.138, "bathtile"],
+    ["passage", -0.174, -0.006, 0.030, 0.454, "tile"],
+    ["bedroom", -0.019, 0.365, -0.419, 0.045, "wood"],
+    ["study", 0.009, 0.365, 0.045, 0.454, "wood"],
+    ["garage", 0.365, 0.760, -0.213, 0.367, "concrete"],
+    ["porch", -0.193, 0.000, 0.454, 0.600, "paving"]
+  ],
+  "_outside": "the ground outside the house: [name, x0, x1, z0, z1, material], laid over the lawn",
+  "outside": [
+    ["driveway", 0.385, 0.820, 0.386, 0.918, "paving"],
+    ["path", -0.120, 0.060, 0.600, 0.918, "paving"],
+    ["walk", -0.193, 0.385, 0.474, 0.540, "paving"]
+  ]
+}
